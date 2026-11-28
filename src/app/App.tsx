@@ -1,0 +1,31 @@
+import { useEffect } from "react"
+import { useRoute } from "./router"
+import { PillNav } from "../components/PillNav"
+import { Footer } from "../components/Footer"
+import { PreviewPanel } from "../components/PreviewPanel"
+import { ModalHost } from "../modals"
+import { TopProgress } from "../ui/primitives"
+import Home from "../pages/Home"
+import GetQuote from "../pages/GetQuote"
+import QuotePage from "../pages/Quote"
+import OrderPage from "../pages/Order"
+import Placeholder from "../pages/Placeholder"
+import ComponentSheet from "../pages/ComponentSheet"
+import { settleInterrupted } from "./store"
+
+export default function App() {
+  const r = useRoute()
+  useEffect(() => { settleInterrupted() }, [])
+  useEffect(() => { window.scrollTo(0, 0); document.getElementById("hero-title")?.focus({ preventScroll: true }) }, [r.path])
+  const k = r.segs[0] ?? ""
+  const page = k === "" ? <Home /> : k === "get-a-quote" ? <GetQuote /> : k === "quote" ? <QuotePage /> : k === "order" ? <OrderPage /> : k === "components" ? <ComponentSheet /> : <Placeholder />
+  return (
+    <>
+      <div id="app" className="min-h-dvh pb-[56px] md:pb-0">
+        <a href="#main" className="sr-only z-[90] bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+        <TopProgress /><PillNav />{page}<Footer /><PreviewPanel />
+      </div>
+      <ModalHost />
+    </>
+  )
+}

@@ -1,3 +1,4 @@
+import { Band } from "../components/Band"
 import { useEffect, useRef, useState } from "react"
 import { cx, fmtDate } from "../lib/cx"
 import { Button, Input, Textarea, RadioRows, Skeleton, StateBlock, Swatch, SizeShape, SectionTitle, Tag, useAsync, useMedia } from "../ui/primitives"
@@ -171,8 +172,9 @@ export default function GetQuote() {
     ]} />
   )
   return (
-    <main id="main" className="wrap pt-10 pb-8">
-      <h1 id="hero-title" tabIndex={-1} className="display">Get a quote</h1>
+    <main id="main" className="pb-10 pt-6">
+      <Band kind="grid" tone="stone" cover={90} side="left" className="py-8"><div className="wrap"><h1 id="hero-title" tabIndex={-1} className="display">Get a quote</h1></div></Band>
+      <Band kind="wash" tone="sky" cover={83} side="right" className="mt-8 pb-10 pt-2"><div className="wrap">
       {!signedIn ? <div className="mt-10 max-w-[640px]"><StateBlock kind="info" title="Sign in to ask for a quote" action={<><Button onClick={() => openModal("auth", { returnTo: "/get-a-quote" })}>Register or sign in</Button><Button variant="secondary" onClick={() => talk()}>Talk to staff</Button></>}>You need an account so we can send you your quote and track your job. Anything you start here is kept on this device.</StateBlock></div>
       : d.sentAt ? <div className="mt-10 max-w-[640px]"><StateBlock kind="success" title="Request sent: waiting for quote" action={<><Button onClick={() => go("/my-quotes")}>View my quotes</Button><Button variant="secondary" onClick={() => { clearDraft() }}>Start another request</Button></>}><p className="mb-2"><Tag size="S" tone="solid">Waiting for quote</Tag></p>We sent an email to {USER.email} to say it arrived. Staff will write your quote and send you the link by email and WhatsApp.</StateBlock></div>
       : (
@@ -199,6 +201,7 @@ export default function GetQuote() {
           </div>
         </>
       )}
+      </div></Band>
     </main>
   )
 }

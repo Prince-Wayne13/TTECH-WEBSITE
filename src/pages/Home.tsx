@@ -1,3 +1,4 @@
+import { Band } from "../components/Band"
 import { HeroBanner, ProductCarousel, ProjectGrid, ContactShortcuts } from "../components/blocks"
 import { useAsync } from "../ui/primitives"
 import { api } from "../data/api"
@@ -17,7 +18,7 @@ export default function Home() {
   const prods = useAsync(api.products, [pageState]); const work = useAsync(api.portfolio, [pageState])
   return (
     <main id="main">
-      <div className="wrap pt-6 md:pt-10">
+      <Band kind="grid" tone="sky" cover={92} side="left" className="mt-6 pb-10 pt-8 md:mt-8 md:pt-10"><div className="wrap">
         <HeroBanner eyebrow="Digital printing · Lilongwe" title="Print that looks right." text="Banners, stickers, T-shirts, ID cards and large prints. Tell us what you need, and we send you a clear quote. No prices on this site: every job is quoted by our staff."
           primary={{ label: "Get a Quote", onClick: () => startQuote() }} secondary={{ label: "WhatsApp Us", href: waLink("Hello T-Tech, I would like to ask about printing.") }}
           cards={[
@@ -25,10 +26,10 @@ export default function Home() {
             { title: "My orders", description: signedIn ? "See where each of your jobs is and pay the other half." : "Sign in to see your jobs and where they are.", label: "02", pin: signedIn ? "Open" : "Sign in", glyph: "card", tone: 3, onClick: () => (signedIn ? go("/order/o-1001") : openModal("auth", { returnTo: "/order/o-1001" })), cta: signedIn ? "See my orders" : "Sign in" },
             { title: "How to Order", description: "Quote, accept, pay 50%, send artwork, collect.", label: "03", pin: "Guide", glyph: "large", tone: 2, href: "#/how-to-order", cta: "Read the steps" },
           ]} />
-      </div>
-      <section className="mt-20 md:mt-28" aria-label="Products"><ProductCarousel products={(prods.data as Product[]) ?? []} loading={prods.status === "loading"} error={prods.error} onRetry={prods.retry} onRequest={(p) => startQuote(p.id)} /></section>
-      <section id="portfolio" className="wrap mt-20 md:mt-28 scroll-mt-24"><ProjectGrid items={work.data ?? []} loading={work.status === "loading"} error={work.error} onRetry={work.retry} selectedId={sel} onOpen={(it, list) => { setSel(it.id); openModal("viewer", { items: list, index: list.indexOf(it), product: it.product }) }} /></section>
-      <section className="wrap mt-20 md:mt-28" aria-label="Contact"><ContactShortcuts /></section>
+      </div></Band>
+      <section className="mt-12 md:mt-16" aria-label="Products"><ProductCarousel products={(prods.data as Product[]) ?? []} loading={prods.status === "loading"} error={prods.error} onRetry={prods.retry} onRequest={(p) => startQuote(p.id)} /></section>
+      <Band as="section" id="portfolio" kind="grid" tone="sage" cover={81} side="left" className="mt-12 scroll-mt-24 py-12 md:mt-16 md:py-14"><div className="wrap"><ProjectGrid items={work.data ?? []} loading={work.status === "loading"} error={work.error} onRetry={work.retry} selectedId={sel} onOpen={(it, list) => { setSel(it.id); openModal("viewer", { items: list, index: list.indexOf(it), product: it.product }) }} /></div></Band>
+      <Band as="section" kind="grid" tone="sky" cover={93} side="right" aria-label="Contact" className="mt-12 py-12 md:mt-16 md:py-14"><div className="wrap"><ContactShortcuts /></div></Band>
     </main>
   )
 }

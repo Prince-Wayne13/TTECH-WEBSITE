@@ -11,7 +11,7 @@ const P: Record<string, string> = {
   refresh: "M20 11a8 8 0 0 0-14-4M4 4v4h4M4 13a8 8 0 0 0 14 4M20 20v-4h-4", user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10", receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6", help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17v.5",
   home: "M4 11l8-7 8 7v9H4zM10 20v-6h4v6", menu: "M4 7h16M4 12h16M4 17h16", sliders: "M4 8h10M18 8h2M4 16h2M10 16h10M14 6v4M6 14v4", truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7zM7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
-  chevDown: "M6 9l6 6 6-6", chevLeft: "M15 6l-6 6 6 6", chevRight: "M9 6l6 6-6 6", doc: "M6 3h9l4 4v14H6zM9 12h7M9 16h7",
+  collapse: "M11 7l-5 5 5 5M18 7l-5 5 5 5", expand: "M13 7l5 5-5 5M6 7l5 5-5 5", chevDown: "M6 9l6 6 6-6", chevLeft: "M15 6l-6 6 6 6", chevRight: "M9 6l6 6-6 6", doc: "M6 3h9l4 4v14H6zM9 12h7M9 16h7",
 }
 export type IconName = keyof typeof P
 export function Icon({ name, size = 16, ...r }: { name: IconName; size?: number } & SVGProps<SVGSVGElement>) {

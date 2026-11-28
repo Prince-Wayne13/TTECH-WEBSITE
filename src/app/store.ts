@@ -74,3 +74,7 @@ export const setDraft = (p: Partial<Draft>) => { draft.set({ ...p, savedAt: new 
 export const clearDraft = () => { draft.get().items.forEach((i) => { i.files.forEach((f) => idbDel("file:" + f.id)) }); draft.set({ ...emptyDraft(), savedAt: undefined }) }
 // A refresh interrupts any upload in flight: say so instead of showing a progress bar that never finishes.
 export const settleInterrupted = () => draft.set((d) => ({ items: d.items.map((i) => ({ ...i, files: i.files.map((f): FileRec => f.state === "uploading" ? { ...f, state: "failed", error: "The upload was interrupted. Your file is still saved here: press Try again." } : f) })) }))
+
+/** Top nav: full or minimised (remembered on this device). */
+export const chrome = createStore({ navMin: false }, "ttech.nav")
+export const useChrome = () => useStore(chrome)

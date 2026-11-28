@@ -1,3 +1,4 @@
+import { Band } from "../components/Band"
 import { useState } from "react"
 import { cx, fmtDate, mwk } from "../lib/cx"
 import { Button, Check, Skeleton, StateBlock, Tag, SectionTitle, useAsync } from "../ui/primitives"
@@ -57,11 +58,14 @@ export default function QuotePage() {
   })()
 
   return (
-    <main id="main" className="wrap pt-10 pb-8">
+    <main id="main" className="pb-10 pt-6">
+      <Band kind="grid" tone="sky" cover={89} side="left" className="py-8"><div className="wrap">
       <div className="mb-2 flex flex-wrap items-center gap-3"><span className="eyebrow">Quote {base.ref}</span><Tag size="M" tone={tagTone as any}>{tag}</Tag></div>
       <h1 id="hero-title" tabIndex={-1} className="display">Your quote</h1>
       <div className="mt-8">{next}</div>
-      <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-10">
+      </div></Band>
+      <Band kind="grid" tone="stone" cover={84} side="right" className="mt-8 py-10"><div className="wrap">
+      <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
         <div className={cx("min-w-0", showSummary ? "lg:col-span-7" : "lg:col-span-8")}>
           {(tag === "Draft" || tag === "Waiting for quote") && (
             <section><SectionTitle>{tag === "Draft" ? "What you saved" : "What you asked for"}</SectionTitle><ul className="mt-3 border-y border-border">{base.requestSummary.map((s, i) => <li key={s} className={cx("py-3 text-[14px]", i > 0 && "border-t border-border")}>{s}</li>)}</ul>
@@ -103,7 +107,8 @@ export default function QuotePage() {
         </div>
         {showSummary && <div className="lg:col-span-5"><SummaryPanel lines={full.lines} answers={full.answers} turnaround={full.turnaround} transport={transport} expiresAt={expiresAt} expired={tag === "Expired"} /></div>}
       </div>
+      </div></Band>
     </main>
   )
 }
-function Shell({ children }: { children: React.ReactNode }) { return <main id="main" className="wrap pt-10 pb-8"><h1 id="hero-title" tabIndex={-1} className="display mb-10">Your quote</h1><div className="max-w-[720px]">{children}</div></main> }
+function Shell({ children }: { children: React.ReactNode }) { return <main id="main" className="pb-10 pt-6"><Band kind="grid" tone="sky" cover={89} side="left" className="py-10"><div className="wrap"><h1 id="hero-title" tabIndex={-1} className="display mb-10">Your quote</h1><div className="max-w-[720px]">{children}</div></div></Band></main> }

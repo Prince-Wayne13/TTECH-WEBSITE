@@ -1,3 +1,4 @@
+import { Band } from "../components/Band"
 import { useState } from "react"
 import { cx, fmtBytes, fmtDate, mwk } from "../lib/cx"
 import { Button, Skeleton, StateBlock, Tag, SectionTitle, Visual, useAsync } from "../ui/primitives"
@@ -33,7 +34,7 @@ const FILE_TAG: Record<string, string> = { approved: "Approved", "needs correcti
 export default function OrderPage() {
   const r = useRoute(); const id = r.segs[1] ?? "o-1001"; const { signedIn } = useSession(); const pv = usePreview()
   const q = useAsync(() => api.order(id), [id, pv.pageState]); const [extra, setExtra] = useState<OrderFile[]>([]); const [paidLocal, setPaidLocal] = useState(false)
-  const Shell = ({ children }: { children: React.ReactNode }) => <main id="main" className="wrap pt-10 pb-8"><h1 id="hero-title" tabIndex={-1} className="display mb-10">Your order</h1><div className="max-w-[720px]">{children}</div></main>
+  const Shell = ({ children }: { children: React.ReactNode }) => <main id="main" className="pb-10 pt-6"><Band kind="grid" tone="sage" cover={88} side="left" className="py-10"><div className="wrap"><h1 id="hero-title" tabIndex={-1} className="display mb-10">Your order</h1><div className="max-w-[720px]">{children}</div></div></Band></main>
   if (!signedIn) return <Shell><StateBlock kind="info" title="Sign in to see your order" action={<Button onClick={() => openModal("auth", { returnTo: location.hash.slice(1) })}>Register or sign in</Button>}>Orders are private. Sign in with the account you used for your quote.</StateBlock></Shell>
   if (q.status === "loading") return <Shell><Skeleton layout={SKELETONS.order} label="Loading your order" /></Shell>
   if (q.status === "error") return <Shell><StateBlock kind="error" title="We could not load your order" action={<Button variant="secondary" icon="refresh" onClick={q.retry}>Try again</Button>}>{q.error}</StateBlock></Shell>
@@ -65,13 +66,16 @@ export default function OrderPage() {
   })()
 
   return (
-    <main id="main" className="wrap pt-10 pb-8">
+    <main id="main" className="pb-10 pt-6">
+      <Band kind="grid" tone="sage" cover={91} side="left" className="py-8"><div className="wrap">
       <div className="mb-2 flex flex-wrap items-center gap-3"><span className="eyebrow mono">Order {o.number}</span><Tag size="M" tone={cancelled ? "danger" : status === "Completed" ? "solid" : "outline"}>{status === "Ready" ? "Ready: waiting for you" : status === "Completed" ? "Completed: you have it" : status}</Tag></div>
       <h1 id="hero-title" tabIndex={-1} className="display">Your order</h1>
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3"><Button variant="secondary" icon="receipt" onClick={() => go("/quote/" + o.quoteId)}>View the quote</Button><p className="flex items-center gap-2 text-[14px]"><Icon name="clock" size={16} /><span className="text-muted-foreground">Estimated finish:</span> <strong>{cancelled ? "None" : fmtDate(o.estFinish)}</strong></p></div>
       <div className="mt-8">{next}</div>
+      </div></Band>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:gap-10">
+      <Band kind="grid" tone="stone" cover={82} side="right" className="mt-8 py-10"><div className="wrap">
+      <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="min-w-0 space-y-12 lg:col-span-7">
           <section aria-label="Progress">
             {cancelled ? <div className="border border-destructive/60 bg-card p-5"><p className="t-card flex items-center gap-2 text-destructive"><Icon name="x" size={18} />Cancelled</p><p className="mt-1 text-[14px] text-muted-foreground">This order ended here. It is not one of the steps below. If money was paid, staff contact you. (Refund rules are not decided yet.)</p></div> : <Progress status={status} />}
@@ -118,6 +122,7 @@ export default function OrderPage() {
         </div>
         <div className="lg:col-span-5"><SummaryPanel lines={o.lines} transport={transport} paid={paid} showAnswers={false} /></div>
       </div>
+      </div></Band>
     </main>
   )
 }

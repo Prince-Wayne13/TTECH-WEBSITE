@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { Band } from "./Band"
 import { cx, fmtDate } from "../lib/cx"
 import { Button, Tag, Visual, Input, Select, Skeleton, StateBlock, CropFrame } from "../ui/primitives"
 import { Icon, WhatsAppIcon, type IconName } from "../ui/icons"
@@ -10,7 +11,7 @@ import type { PortfolioItem, Product } from "../data/contract"
 export function CutoutCard({ glyph = "large", tone = 0, src, imageAlt, mediaClass = "h-40", label, pin, title, description, meta, aside, action, href, onClick, className, selected }: { glyph?: string; tone?: number; src?: string; imageAlt?: string; mediaClass?: string; label?: ReactNode; pin?: ReactNode; title: ReactNode; description?: ReactNode; meta?: ReactNode; aside?: ReactNode; action?: ReactNode; href?: string; onClick?: () => void; className?: string; selected?: boolean }) {
   const Wrap: any = href ? "a" : onClick ? "button" : "div"
   return (
-    <Wrap href={href} onClick={onClick} type={onClick ? "button" : undefined} className={cx("group relative flex w-full flex-col overflow-hidden rounded-ctl border bg-card text-left text-card-foreground transition-colors duration-150", selected ? "border-primary outline outline-2 outline-primary" : "border-border hover:border-foreground/60", className)}>
+    <Wrap href={href} onClick={onClick} type={onClick ? "button" : undefined} className={cx("group relative flex w-full flex-col overflow-hidden rounded-ctl border bg-card text-left text-card-foreground lift", selected ? "border-primary outline outline-2 outline-primary" : "border-border hover:border-foreground/60", className)}>
       <div className={cx("relative w-full shrink-0 overflow-hidden", mediaClass)}>
         <Visual glyph={glyph} tone={tone} src={src} alt={imageAlt} label={false} />
         {label && <span className="absolute bottom-0 left-0 z-10 bg-card px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</span>}
@@ -95,30 +96,20 @@ export function ActionCard({ icon, title, description, meta, primary, secondary,
 
 /* ---------------- Carousel of the five launch products ---------------- */
 export function ProductCarousel({ products, loading, error, onRetry, onRequest }: { products: Product[]; loading?: boolean; error?: string; onRetry?: () => void; onRequest: (p: Product) => void }) {
-  const track = useRef<HTMLDivElement>(null); const hi = useRef<HTMLDivElement>(null); const box = useRef<HTMLDivElement>(null)
+  const track = useRef<HTMLDivElement>(null)
   const [idx, setIdx] = useState(0); const [edge, setEdge] = useState({ start: true, end: false })
   const step = () => { const c = track.current?.children[0] as HTMLElement | undefined; return c ? c.offsetWidth + 24 : 300 }
   const onScroll = () => { const t = track.current; if (!t) return; setIdx(Math.min(products.length - 1, Math.round(t.scrollLeft / step()))); setEdge({ start: t.scrollLeft < 4, end: t.scrollLeft + t.clientWidth >= t.scrollWidth - 4 }) }
   useEffect(onScroll, [products.length, loading])
   const go = (d: number) => track.current?.scrollBy({ left: d * step(), behavior: "smooth" })
   const to = (i: number) => track.current?.scrollTo({ left: i * step(), behavior: "smooth" })
-  // soft grid highlight follows the pointer (mouse only, not on touch or reduced motion)
-  useEffect(() => {
-    if (!matchMedia("(hover: hover)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const el = box.current, h = hi.current; if (!el || !h) return
-    let tx = -999, ty = -999, x = -999, y = -999, raf = 0
-    const tick = () => { x += (tx - x) * 0.14; y += (ty - y) * 0.14; h.style.setProperty("--mx", x + "px"); h.style.setProperty("--my", y + "px"); raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(tick) : 0 }
-    const mv = (e: PointerEvent) => { const r = el.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; if (x === -999) { x = tx; y = ty } if (!raf) raf = requestAnimationFrame(tick) }
-    el.addEventListener("pointermove", mv); return () => { el.removeEventListener("pointermove", mv); cancelAnimationFrame(raf) }
-  }, [])
   return (
     <div>
       <div className="wrap mb-6 flex items-end justify-between gap-4">
         <div><p className="eyebrow mb-2">Launch products</p><h2 className="t-page">What we print</h2></div>
         <div className="flex gap-2"><Button variant="secondary" size="M" icon="arrowLeft" aria-label="Previous products" disabled={edge.start || loading} onClick={() => go(-1)} className="!px-3" /><Button variant="secondary" size="M" icon="arrowRight" aria-label="Next products" disabled={edge.end || loading} onClick={() => go(1)} className="!px-3" /></div>
       </div>
-      <div ref={box} className="car relative isolate py-8">
-        <div aria-hidden="true" className="car-grid" /><div ref={hi} aria-hidden="true" className="car-grid-hi" />
+      <Band kind="grid" tone="stone" cover={86} side="right" className="car py-8">
         {error ? <div className="wrap relative"><StateBlock kind="error" title="We could not load the products" action={<Button variant="secondary" size="M" icon="refresh" onClick={onRetry}>Try again</Button>}>{error}</StateBlock></div>
           : loading ? <div className="car-track">{[0, 1, 2, 3].map((i) => <div key={i} className="car-card skel rounded-ctl" />)}</div>
           : products.length === 0 ? <div className="wrap relative"><StateBlock kind="empty" title="No products to show yet">Products appear here once they are added. You can still ask for a quote on WhatsApp.</StateBlock></div>
@@ -132,7 +123,7 @@ export function ProductCarousel({ products, loading, error, onRetry, onRequest }
               <div aria-hidden="true" className="w-px shrink-0" />
             </div>
           )}
-      </div>
+      </Band>
       {!loading && !error && products.length > 0 && <div className="wrap mt-2"><div className="flex gap-2" role="group" aria-label="Choose product card">{products.map((p, i) => <button key={p.id} type="button" onClick={() => to(i)} aria-label={`Show ${p.name}`} aria-current={i === idx} className="hit relative h-1 w-8 bg-border aria-[current=true]:bg-primary"><span className="absolute -inset-y-3 inset-x-0" /></button>)}</div></div>}
     </div>
   )

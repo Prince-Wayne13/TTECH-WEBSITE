@@ -3,9 +3,14 @@ import type { ProductId } from "./contract"
 
 /** Real T-Tech flyers shown on the home page. `product` pre-selects that product when the visitor asks for a quote. */
 export type Promo = { id: string; title: string; text: string; src: string; alt: string; product?: ProductId }
+const f = (id: string, title: string, text: string, file: string, product?: ProductId): Promo => ({ id, title, text, src: img("promos/" + file), alt: "T-Tech flyer: " + title.toLowerCase(), product })
 export const PROMOS: Promo[] = [
-  { id: "pvc", title: "PVC card printing", text: "IDs, business cards and tags in premium quality.", src: img("promos/pvc-card-printing.webp"), alt: "T-Tech flyer: PVC card printing", product: "idcards" },
-  { id: "large", title: "Large format printing", text: "Banners, vinyl, contravision, flags and wallpapers.", src: img("promos/large-format-printing.webp"), alt: "T-Tech flyer: large format printing", product: "large" },
-  { id: "corporate", title: "Corporate printing and branding", text: "Shirts, mugs, umbrellas and office items with your logo.", src: img("promos/corporate-printing-branding.webp"), alt: "T-Tech flyer: corporate printing and branding", product: "tshirts" },
-  { id: "calendars", title: "2027 calendars", text: "Wall, desk and single sheet calendars in all sizes.", src: img("promos/2027-calendars.webp"), alt: "T-Tech flyer: order 2027 calendars now" },
+  f("pvc", "PVC card printing", "IDs, business cards and tags in premium quality.", "pvc-card-printing.webp", "idcards"),
+  f("large", "Large format printing", "Banners, vinyl, contravision, flags and wallpapers.", "large-format-printing.webp", "large"),
+  f("corporate", "Corporate printing and branding", "Shirts, mugs, umbrellas and office items with your logo.", "corporate-printing-branding.webp", "tshirts"),
+  f("calendars", "2027 calendars", "Wall, desk and single sheet calendars in all sizes.", "2027-calendars.webp"),
+  f("binding", "Digital printing and binding", "Magazines, books, brochures and booklets.", "digital-printing-binding.webp"),
+  f("capacity", "When capacity meets quality", "Printing and heat press branding under one roof.", "capacity-meets-quality.webp"),
+  f("vehicle", "Vehicle and truck branding", "Banners, calendars, ID cards, T-shirts, flasks and more.", "promo-truck-branding.webp", "large"),
+  f("week", "Premium prints for your brand", "Custom logo shirts, bags and promotional items.", "new-week-brand.webp", "tshirts"),
 ]

@@ -1,18 +1,27 @@
 import type { PortfolioItem, Quote, Order, QuoteLine } from "./contract"
-import { PH } from "./config"
+import { PH, img } from "./config"
 
 /** One place for all stub data. Every number and name here is SAMPLE data for design review. */
 export const USER = { name: "Sample Customer", phone: "+265 000 000 000" + PH, email: "customer@example.invalid" }
 
-const t = (title: string, product: any, date: string, tone: number): PortfolioItem => ({ id: "p_" + title.toLowerCase().replace(/\W+/g, "_").slice(0, 24), title, product, date, tone, privacyChecked: true })
+const t = (title: string, product: any, date: string, tone: number, file?: string, alt?: string, privacyChecked = true): PortfolioItem => ({ id: "p_" + title.toLowerCase().replace(/\W+/g, "_").slice(0, 24), title, product, date, tone, privacyChecked, imageUrl: file ? img("portfolio/" + file) : undefined, imageAlt: alt })
+/** Real photos of T-Tech work. Items with privacyChecked false show a client name or logo: get permission before going live. Sticker photos are still placeholders. */
 export const PORTFOLIO: PortfolioItem[] = [
-  t("Conference welcome banner", "banners", "2026-09-14", 0), t("Roll-up stand set of three", "banners", "2026-08-02", 1),
-  t("School open day banner", "banners", "2026-06-20", 2), t("Shop window stickers", "stickers", "2026-09-30", 3),
-  t("Jar labels, one colour", "stickers", "2026-07-11", 4), t("Sticker sheets for a launch", "stickers", "2026-05-27", 0),
-  t("Team T-shirts, front print", "tshirts", "2026-10-05", 1), t("Church choir shirts", "tshirts", "2026-08-23", 2),
-  t("Work polos with chest logo", "tshirts", "2026-04-18", 3), t("Staff ID cards, lanyard hole", "idcards", "2026-10-12", 4),
-  t("Student cards, standing", "idcards", "2026-03-09", 0), t("Event poster A1", "large", "2026-09-02", 1),
-  t("Backlit shop sign film", "large", "2026-07-29", 2), t("Canvas print, A0", "large", "2026-06-01", 3),
+  t("Pull-up banner set", "banners", "2026-11-10", 0, "rollup-banners-3.webp", "Two pull-up banners with a crest, vision and mission text", false),
+  t("Roll-up banner stands in a row", "banners", "2026-11-08", 1, "rollup-banners-2.webp", "Row of maroon, green and pink roll-up banners", false),
+  t("Roll-up banners, full run", "banners", "2026-11-06", 2, "rollup-banners-1.webp", "Many roll-up banners lined up for an event", false),
+  t("Shop sign panel", "large", "2026-10-28", 3, "shop-sign.webp", "Printed shop sign panel with logo and contact details", false),
+  t("Event stage backdrop", "large", "2026-10-20", 4, "stage-backdrop.webp", "Printed stage backdrop with Christmas trees and a red carpet"),
+  t("Delivery bike box branding", "large", "2026-10-12", 0, "motorbike-box.webp", "Motorbike with a branded delivery box"),
+  t("Truck wall vinyl wrap", "large", "2026-10-04", 1, "truck-wrap.webp", "Colourful printed vinyl wrap on a truck body"),
+  t("ID lanyards with card holders", "idcards", "2026-10-30", 2, "id-lanyards.webp", "Printed lanyards in grey, red, blue and black with ID card holders"),
+  t("PVC cards and lanyards", "idcards", "2026-10-18", 3, "pvc-cards.webp", "PVC ID cards, tags and lanyards"),
+  t("Loyalty card, free car wash", "idcards", "2026-09-26", 4, "loyalty-card.webp", "Black loyalty card for a free car wash"),
+  t("Branded polos and shirts", "tshirts", "2026-10-25", 0, "polos-shirts.webp", "Red polo, blue shirt, umbrella and mug with a logo"),
+  t("Embroidered caps", "tshirts", "2026-10-15", 1, "caps.webp", "Black caps with an embroidered star logo"),
+  t("T-shirt and hoodie prints", "tshirts", "2026-10-02", 2, "tshirt-prints.webp", "Printed T-shirts and a hoodie beside a printer"),
+  t("Branded mug", "tshirts", "2026-09-20", 3, "mug.webp", "White mug printed with the T-Tech logo"),
+  t("Shop window stickers", "stickers", "2026-03-30", 3), t("Jar labels, one colour", "stickers", "2026-03-11", 4), t("Sticker sheets for a launch", "stickers", "2026-02-27", 0),
 ]
 
 const line = (id: string, productId: any, product: string, size: string, material: string, finishing: string, qty: number, price: number): QuoteLine => ({ id, productId, product, size, material, finishing, qty, price })

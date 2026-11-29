@@ -7,6 +7,8 @@ import { SHOP, SKELETONS, waLink } from "../data/config"
 import { PRODUCTS } from "../data/products"
 import type { PortfolioItem, Product } from "../data/contract"
 import type { Promo } from "../data/promos"
+import type { GalleryItem } from "../data/gallery"
+import { img } from "../data/config"
 
 /* ---------------- Cutout card (restyled flat: square notch, 2px radius, border not shadow) ---------------- */
 export function CutoutCard({ glyph = "large", tone = 0, src, imageAlt, mediaClass = "h-40", label, pin, title, description, meta, aside, action, href, onClick, className, selected }: { glyph?: string; tone?: number; src?: string; imageAlt?: string; mediaClass?: string; label?: ReactNode; pin?: ReactNode; title: ReactNode; description?: ReactNode; meta?: ReactNode; aside?: ReactNode; action?: ReactNode; href?: string; onClick?: () => void; className?: string; selected?: boolean }) {
@@ -31,24 +33,17 @@ export function CutoutCard({ glyph = "large", tone = 0, src, imageAlt, mediaClas
 /* ---------------- Hero + three cards (24px overlap) ---------------- */
 function ProofStack() {
   const lab = "absolute -bottom-6 left-0 whitespace-nowrap text-[11px] text-muted-foreground"
+  const pic = (src: string) => <div className="absolute inset-0 overflow-hidden"><img src={src} alt="" loading="eager" className="size-full object-cover" /></div>
   return (
     <div aria-hidden="true" className="relative mx-auto hidden h-[340px] w-[400px] lg:block">
       <CropFrame className="absolute inset-0" inset={0}><span /></CropFrame>
-      <div className="absolute left-8 top-6 h-[224px] w-[112px] border border-foreground/70 bg-card">
-        {[8, 100].map((t) => <span key={t} className="absolute left-1.5 size-1.5 border border-foreground/60" style={{ top: t === 8 ? 8 : undefined, bottom: t === 8 ? undefined : 8 }} />)}
-        {[8, 100].map((t) => <span key={"r" + t} className="absolute right-1.5 size-1.5 border border-foreground/60" style={{ top: t === 8 ? 8 : undefined, bottom: t === 8 ? undefined : 8 }} />)}
-        <span className="absolute inset-x-4 top-1/3 h-px bg-foreground/30" /><span className="absolute inset-x-4 top-[calc(33%+10px)] h-px bg-foreground/30" /><span className={lab}>Banner 100 × 200 cm</span>
-      </div>
-      <div className="absolute right-8 top-6 grid h-[132px] w-[170px] grid-cols-3 gap-1.5 border border-foreground/70 bg-muted p-2">
-        {Array.from({ length: 9 }).map((_, i) => <span key={i} className="border border-foreground/50 bg-card" />)}<span className={cx(lab, "left-0")}>Sticker sheet A5</span>
-      </div>
-      <div className="absolute bottom-10 right-12 h-[108px] w-[170px] border border-foreground/70 bg-card">
-        <span className="absolute left-3 top-3 h-8 w-8 border border-foreground/50 bg-muted" /><span className="absolute right-3 top-4 h-px w-16 bg-foreground/40" /><span className="absolute right-3 top-7 h-px w-12 bg-foreground/40" /><span className="absolute inset-x-3 bottom-3 h-px bg-foreground/30" /><span className={cx(lab, "left-0")}>PVC ID card 8.6 × 5.4 cm</span>
-      </div>
+      <div className="absolute left-8 top-6 h-[224px] w-[112px] border border-foreground/70 bg-card">{pic(img("hero/banner.webp"))}<span className={lab}>Pull-up banners</span></div>
+      <div className="absolute right-8 top-6 h-[132px] w-[170px] border border-foreground/70 bg-muted">{pic(img("hero/flasks.webp"))}<span className={cx(lab, "left-0")}>Branded flasks and awards</span></div>
+      <div className="absolute bottom-10 right-12 h-[108px] w-[170px] border border-foreground/70 bg-card">{pic(img("hero/lanyards.webp"))}<span className={cx(lab, "left-0")}>ID lanyards and holders</span></div>
     </div>
   )
 }
-export function HeroBanner({ eyebrow, title, text, primary, secondary, cards }: { eyebrow: string; title: ReactNode; text: string; primary: { label: string; onClick: () => void }; secondary: { label: string; href: string }; cards: { title: string; description: string; label: string; pin?: string; glyph: string; tone?: number; href?: string; onClick?: () => void; cta: string }[] }) {
+export function HeroBanner({ eyebrow, title, text, primary, secondary, cards }: { eyebrow: string; title: ReactNode; text: string; primary: { label: string; onClick: () => void }; secondary: { label: string; href: string }; cards: { title: string; description: string; label: string; pin?: string; glyph: string; src?: string; imageAlt?: string; tone?: number; href?: string; onClick?: () => void; cta: string }[] }) {
   return (
     <section aria-labelledby="hero-title">
       <div className="relative overflow-hidden border border-border bg-muted px-5 pb-16 pt-10 sm:px-10 sm:pb-20 sm:pt-14">
@@ -138,6 +133,20 @@ export function PromoGrid({ items, onRequest }: { items: Promo[]; onRequest: (pr
       <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((p) => (
           <li key={p.id} className="flex"><CutoutCard glyph="large" src={p.src} imageAlt={p.alt} mediaClass="aspect-square" title={p.title} description={p.text} action={<Button size="M" full iconRight="arrowRight" onClick={() => onRequest(p.product)}>Request a Quote</Button>} /></li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/* ---------------- Gallery: more things we make ---------------- */
+export function GalleryGrid({ items, onAsk }: { items: GalleryItem[]; onAsk: (product?: string) => void }) {
+  return (
+    <div>
+      <div className="mb-8"><p className="eyebrow mb-2">Gifts, stationery and more</p><h2 className="t-page">More from our workshop</h2></div>
+      <ul className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+        {items.map((g) => (
+          <li key={g.id} className="flex"><CutoutCard glyph="box" src={g.src} imageAlt={g.alt} mediaClass="aspect-square" title={g.title} action={<button type="button" className="inline-flex items-center gap-2 text-[14px] font-semibold" onClick={() => onAsk(g.product)}>Ask about this<Icon name="arrowRight" /></button>} /></li>
         ))}
       </ul>
     </div>

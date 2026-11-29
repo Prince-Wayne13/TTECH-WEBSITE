@@ -1,5 +1,5 @@
 import type { Product, Question, QuestionOption } from "./contract"
-import { PH } from "./config"
+import { PH, img } from "./config"
 
 /** ALL OPTIONS BELOW ARE PLACEHOLDERS. SRS section 16: product list, guided questions and sizes are not final. */
 const sw = (value: string, label: string, css: string): QuestionOption => ({ value, label, css })
@@ -11,7 +11,7 @@ const material = (opts: [string, string, "smooth" | "mesh" | "weave"][]): Questi
 
 export const PRODUCTS: Product[] = [
   {
-    id: "banners", name: "Banners and pull-up banners", short: "Banners", glyph: "banner",
+    id: "banners", name: "Banners and pull-up banners", short: "Banners", glyph: "banner", image: img("products/banners.webp"), imageAlt: "Pull-up banners for the Parliament of Malawi",
     blurb: "Hanging banners and roll-up stands for events, shops and churches.", turnaround: "2 to 3 working days" + PH,
     artworkRules: ["Send the design at the finished size, or a smaller copy in the same shape." + PH, "Leave 3 cm clear at every edge for hems and eyelets." + PH],
     questions: [
@@ -37,7 +37,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    id: "tshirts", name: "Branded T-shirts and apparel", short: "T-shirts", glyph: "tshirt",
+    id: "tshirts", name: "Branded T-shirts and apparel", short: "T-shirts", glyph: "tshirt", image: img("products/tshirts.webp"), imageAlt: "Branded polo shirts, bags and office items with a logo",
     blurb: "T-shirts, polos and work wear with your logo or message.", turnaround: "3 to 5 working days" + PH,
     artworkRules: ["Send your logo as a PDF or PNG with a clear background." + PH, "Say if you need a different design on the back." + PH],
     questions: [
@@ -50,7 +50,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    id: "idcards", name: "PVC ID cards", short: "ID cards", glyph: "card",
+    id: "idcards", name: "PVC ID cards", short: "ID cards", glyph: "card", image: img("products/idcards.webp"), imageAlt: "Printed ID lanyards with card holders",
     blurb: "Staff, student and member cards in strong PVC.", turnaround: "1 to 2 working days" + PH,
     artworkRules: ["Send the photo and the details for each card in one file, or a list we can read." + PH, "Photos should be clear and face the camera." + PH],
     questions: [
@@ -63,7 +63,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    id: "large", name: "Large-format printing", short: "Large format", glyph: "large",
+    id: "large", name: "Large-format printing", short: "Large format", glyph: "large", image: img("products/large.webp"), imageAlt: "Large printed shop sign",
     blurb: "Posters, canvas, vinyl and backlit prints, from A2 and up.", turnaround: "2 to 4 working days" + PH,
     artworkRules: ["Send the file at least half the final size, sharp when zoomed in." + PH, "Say if the print will be seen from far away." + PH],
     questions: [

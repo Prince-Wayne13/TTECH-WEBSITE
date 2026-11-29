@@ -9,7 +9,7 @@ export type Glyph = "banner" | "sticker" | "tshirt" | "card" | "large"
 
 export type QuestionOption = { value: string; label: string; hint?: string; css?: string; pattern?: "smooth" | "mesh" | "weave"; wcm?: number; hcm?: number }
 export type Question = { id: string; label: string; type: "swatch" | "size" | "choice" | "number" | "text"; options?: QuestionOption[]; help?: string; required?: boolean; min?: number; unit?: string; materialPicker?: boolean }
-export type Product = { id: ProductId; name: string; short: string; blurb: string; turnaround: string; glyph: Glyph; questions: Question[]; artworkRules: string[] }
+export type Product = { id: ProductId; name: string; short: string; blurb: string; turnaround: string; glyph: Glyph; image?: string; imageAlt?: string; questions: Question[]; artworkRules: string[] }
 
 export type PortfolioItem = { id: string; title: string; product: ProductId; date: string; tone: number; imageUrl?: string; imageAlt?: string; privacyChecked: boolean }
 

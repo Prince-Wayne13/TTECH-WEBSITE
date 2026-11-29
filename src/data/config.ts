@@ -3,6 +3,8 @@
  * (SRS section 3 and 16: contacts, bank, hours, turnaround, product options are not final.)
  */
 export const PH = " (placeholder)"
+/** Public image path that works with base \"./\" and the hash router. */
+export const img = (path: string) => import.meta.env.BASE_URL + "images/" + path
 export const SHOP = {
   name: "T-Tech Suppliers & General Dealers Ltd",
   short: "T-Tech",

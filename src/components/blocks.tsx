@@ -6,6 +6,7 @@ import { Icon, WhatsAppIcon, type IconName } from "../ui/icons"
 import { SHOP, SKELETONS, waLink } from "../data/config"
 import { PRODUCTS } from "../data/products"
 import type { PortfolioItem, Product } from "../data/contract"
+import type { Promo } from "../data/promos"
 
 /* ---------------- Cutout card (restyled flat: square notch, 2px radius, border not shadow) ---------------- */
 export function CutoutCard({ glyph = "large", tone = 0, src, imageAlt, mediaClass = "h-40", label, pin, title, description, meta, aside, action, href, onClick, className, selected }: { glyph?: string; tone?: number; src?: string; imageAlt?: string; mediaClass?: string; label?: ReactNode; pin?: ReactNode; title: ReactNode; description?: ReactNode; meta?: ReactNode; aside?: ReactNode; action?: ReactNode; href?: string; onClick?: () => void; className?: string; selected?: boolean }) {
@@ -117,7 +118,7 @@ export function ProductCarousel({ products, loading, error, onRetry, onRequest }
             <div ref={track} onScroll={onScroll} className="car-track" tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Launch products">
               {products.map((p, i) => (
                 <article key={p.id} className="car-card" aria-label={`${i + 1} of ${products.length}: ${p.name}`}>
-                  <CutoutCard className="h-full" mediaClass="flex-1 min-h-0" glyph={p.glyph} tone={i} label={`0${i + 1}`} pin="Request a quote" title={p.name} description={<span className="line-clamp-2">{p.blurb}</span>} meta={<span className="font-normal text-muted-foreground">Turnaround: {p.turnaround}</span>} action={<Button size="M" full iconRight="arrowRight" onClick={() => onRequest(p)}>Request a Quote</Button>} />
+                  <CutoutCard className="h-full" mediaClass="flex-1 min-h-0" glyph={p.glyph} src={p.image} imageAlt={p.imageAlt} tone={i} label={`0${i + 1}`} pin="Request a quote" title={p.name} description={<span className="line-clamp-2">{p.blurb}</span>} meta={<span className="font-normal text-muted-foreground">Turnaround: {p.turnaround}</span>} action={<Button size="M" full iconRight="arrowRight" onClick={() => onRequest(p)}>Request a Quote</Button>} />
                 </article>
               ))}
               <div aria-hidden="true" className="w-px shrink-0" />
@@ -125,6 +126,20 @@ export function ProductCarousel({ products, loading, error, onRetry, onRequest }
           )}
       </Band>
       {!loading && !error && products.length > 0 && <div className="wrap mt-2"><div className="flex gap-2" role="group" aria-label="Choose product card">{products.map((p, i) => <button key={p.id} type="button" onClick={() => to(i)} aria-label={`Show ${p.name}`} aria-current={i === idx} className="hit relative h-1 w-8 bg-border aria-[current=true]:bg-primary"><span className="absolute -inset-y-3 inset-x-0" /></button>)}</div></div>}
+    </div>
+  )
+}
+
+/* ---------------- Offers: real flyers, each one opens a quote ---------------- */
+export function PromoGrid({ items, onRequest }: { items: Promo[]; onRequest: (product?: string) => void }) {
+  return (
+    <div>
+      <div className="mb-8"><p className="eyebrow mb-2">Offers</p><h2 className="t-page">Current offers</h2></div>
+      <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((p) => (
+          <li key={p.id} className="flex"><CutoutCard glyph="large" src={p.src} imageAlt={p.alt} mediaClass="aspect-square" title={p.title} description={p.text} action={<Button size="M" full iconRight="arrowRight" onClick={() => onRequest(p.product)}>Request a Quote</Button>} /></li>
+        ))}
+      </ul>
     </div>
   )
 }

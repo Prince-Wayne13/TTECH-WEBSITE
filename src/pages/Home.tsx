@@ -1,8 +1,9 @@
 import { Band } from "../components/Band"
-import { HeroBanner, ProductCarousel, ProjectGrid, ContactShortcuts } from "../components/blocks"
+import { HeroBanner, ProductCarousel, PromoGrid, ProjectGrid, ContactShortcuts } from "../components/blocks"
 import { useAsync } from "../ui/primitives"
 import { api } from "../data/api"
 import { PRODUCTS } from "../data/products"
+import { PROMOS } from "../data/promos"
 import { waLink } from "../data/config"
 import { openModal, session, useSession, usePreview } from "../app/store"
 import { go } from "../app/router"
@@ -28,6 +29,7 @@ export default function Home() {
           ]} />
       </div></Band>
       <section className="mt-12 md:mt-16" aria-label="Products"><ProductCarousel products={(prods.data as Product[]) ?? []} loading={prods.status === "loading"} error={prods.error} onRetry={prods.retry} onRequest={(p) => startQuote(p.id)} /></section>
+      <section className="mt-12 md:mt-16" aria-label="Offers"><div className="wrap"><PromoGrid items={PROMOS} onRequest={(p) => startQuote(p)} /></div></section>
       <Band as="section" id="portfolio" kind="grid" tone="sage" cover={81} side="left" className="mt-12 scroll-mt-24 py-12 md:mt-16 md:py-14"><div className="wrap"><ProjectGrid items={work.data ?? []} loading={work.status === "loading"} error={work.error} onRetry={work.retry} selectedId={sel} onOpen={(it, list) => { setSel(it.id); openModal("viewer", { items: list, index: list.indexOf(it), product: it.product }) }} /></div></Band>
       <Band as="section" kind="grid" tone="sky" cover={93} side="right" aria-label="Contact" className="mt-12 py-12 md:mt-16 md:py-14"><div className="wrap"><ContactShortcuts /></div></Band>
     </main>

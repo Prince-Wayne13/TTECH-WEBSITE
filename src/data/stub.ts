@@ -46,6 +46,9 @@ export const QUOTES: Record<string, Quote> = {
   "q-accepted": base("q-accepted", "Q-0004", "Accepted", { sentAt: iso(-8), expiresAt: iso(6), orderId: "o-1001", acceptance: { at: iso(-1), name: "Sample Customer", stage: "checking" } }),
   "q-expired": base("q-expired", "Q-0005", "Expired", { sentAt: iso(-20), expiresAt: iso(-6) }),
   "q-checking": base("q-checking", "Q-0006", "Checking", { sentAt: iso(-20), expiresAt: iso(-6) }),
+  "q-acc-2": base("q-acc-2", "Q-0008", "Accepted", { sentAt: iso(-12), expiresAt: iso(2), orderId: "o-1002", acceptance: { at: iso(-9), name: "Sample Customer", stage: "approved" }, requestSummary: ["Pull-up banner x 4"] }),
+  "q-acc-3": base("q-acc-3", "Q-0009", "Accepted", { sentAt: iso(-22), expiresAt: iso(-8), orderId: "o-1003", acceptance: { at: iso(-18), name: "Sample Customer", stage: "approved" }, requestSummary: ["PVC ID cards x 40"] }),
+  "q-acc-4": base("q-acc-4", "Q-0010", "Accepted", { sentAt: iso(-40), expiresAt: iso(-26), orderId: "o-1004", acceptance: { at: iso(-36), name: "Sample Customer", stage: "approved" }, requestSummary: ["Branded T-shirts x 24"] }),
 }
 
 const tail = (id: string, status: Order["status"], payment: Order["payment"], extra: Partial<Order> = {}): Order => ({
@@ -60,6 +63,11 @@ const tail = (id: string, status: Order["status"], payment: Order["payment"], ex
     { id: "m2", from: "staff", at: iso(-2.8), topic: "Question", text: "Yes. We will use the darker blue. No change to the price." },
   ], ...extra,
 })
-export const ORDERS: Record<string, Order> = { "o-1001": tail("o-1001", "In production", "partly paid", { proof: { savedAt: iso(-2), by: "Staff" } }) }
+export const ORDERS: Record<string, Order> = {
+  "o-1001": tail("o-1001", "In production", "partly paid", { proof: { savedAt: iso(-2), by: "Staff" } }),
+  "o-1002": tail("o-1002", "Artwork review", "partly paid", { number: "TT-0002", quoteId: "q-acc-2", createdAt: iso(-9), estFinish: iso(8), files: [], artworkApproved: false, messages: [] }),
+  "o-1003": tail("o-1003", "Ready", "partly paid", { number: "TT-0003", quoteId: "q-acc-3", createdAt: iso(-18), estFinish: iso(-1), messages: [] }),
+  "o-1004": tail("o-1004", "Completed", "paid", { number: "TT-0004", quoteId: "q-acc-4", createdAt: iso(-36), estFinish: iso(-28), completedAt: iso(-26), messages: [] }),
+}
 export const QUOTE_LIST = Object.values(QUOTES)
 export const ORDER_LIST = Object.values(ORDERS)

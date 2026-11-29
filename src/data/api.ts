@@ -1,8 +1,9 @@
 import { preview } from "../app/store"
 import { wait } from "../lib/cx"
-import { PORTFOLIO, QUOTES, ORDERS } from "./stub"
+import { PORTFOLIO, QUOTES, ORDERS, QUOTE_LIST, ORDER_LIST } from "./stub"
+import { ADMIN, REQUESTS } from "./admin"
 import { PRODUCTS } from "./products"
-import type { Quote, Order } from "./contract"
+import type { Quote, Order, AdminData, AdminRequest } from "./contract"
 
 /** Stub API. Same shapes the real API will return (see contract.ts). The preview panel can force loading, empty and error. */
 const gate = async <T,>(data: () => T, delay = 700): Promise<T> => {
@@ -16,6 +17,12 @@ export const api = {
   portfolio: () => gate(() => (preview.get().pageState === "empty" ? [] : PORTFOLIO), 700),
   quote: (id: string) => gate((): Quote | null => (preview.get().pageState === "empty" ? null : QUOTES[id] ?? null), 600),
   order: (id: string) => gate((): Order | null => (preview.get().pageState === "empty" ? null : ORDERS[id] ?? null), 600),
+  quotes: () => gate((): Quote[] => (preview.get().pageState === "empty" ? [] : QUOTE_LIST), 600),
+  orders: () => gate((): Order[] => (preview.get().pageState === "empty" ? [] : ORDER_LIST), 600),
+  admin: () => gate((): AdminData => ADMIN, 600),
+  adminRequest: (id: string) => gate((): AdminRequest | null => REQUESTS.find((r) => r.id === id) ?? null, 600),
+  async sendQuote() { await wait(900); if (preview.get().sendFails) throw new Error("We could not send the quote. Nothing was sent. Try again."); return { ok: true } },
+  async staffAction() { await wait(600); return { ok: true } },
   async sendRequest() { await wait(900); if (preview.get().sendFails) throw new Error("We could not send your request. Your answers are saved. Try again, or use Talk to staff."); return { ref: "Q-0007" } },
   async saveDraft() { await wait(500); return { ok: true } },
   async sendMessage() { await wait(800); return { ok: true } },

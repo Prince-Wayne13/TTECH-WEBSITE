@@ -51,3 +51,10 @@
 - Code change: hero cards and hero collage now use real photos; product carousel ID cards uses white studio lanyards; promo grid expanded 4 -> 8 flyers (data/promos.ts); portfolio rewritten with 14 real photo entries + 3 sticker placeholders (data/stub.ts); new GalleryGrid section with 12 photos (data/gallery.ts, blocks.tsx, Home.tsx); 41 images in public/images (2.8 MB, lazy loaded).
 - Verified: npm run check and npm run build pass; patch verified to apply cleanly with git am on a fresh clone after untracking node_modules. Not visually tested in a browser.
 - Note: portfolio items showing client names/logos are flagged privacyChecked: false in stub.ts.
+
+## 2026-11-29 20:19:11 UTC - sekinna claude
+- Discussion: user approved 4 pages (Admin dashboard, Admin quote workbench, Admin inbox, My quotes and My orders) and added How to Order with stage-by-stage guidance. Read SRS v3.2, page map, customer screens and design decisions from Obsidian-Vault first.
+- Code change: new pages How to Order (src/pages/HowToOrder.tsx), My quotes and My orders (src/pages/MyJobs.tsx), admin Dashboard, Quote workbench, Inbox with tabs Payments, Messages, Revive requests, Artwork (src/pages/admin/*). Routes #/how-to-order, #/my-quotes, #/my-orders, #/admin, #/admin/quote/:id, #/admin/inbox?tab=.
+- Code change: shared stage guide data (src/data/journey.ts) and progress components (src/components/journey.tsx); sample staff data (src/data/admin.ts); admin types in contract.ts; stub API calls; session now has a staff name; 3 more sample quotes and 3 more sample orders.
+- Docs: deliverables/API_CONTRACT.md extended with list and staff endpoints.
+- Verified: npm run check and npm run build pass. Ran every route and key actions in a simulated browser (jsdom): lists, gates, send quote, approve payment, proof gate, reply, step guide. Not looked at in a real browser; visual polish and mobile layout still to check by eye.

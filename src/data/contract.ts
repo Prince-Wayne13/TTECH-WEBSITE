@@ -41,3 +41,24 @@ export type MessageTopic = "change" | "mistake" | "complaint" | "suggestion" | "
 export type FileRec = { id: string; name: string; size: number; type: string; progress: number; state: "uploading" | "done" | "failed"; error?: string }
 export type VoiceRec = { id: string; ms: number; mime: string; source: "recorded" | "attached" }
 export type DraftItem = { id: string; product: ProductId; liked: string[]; answers: Record<string, string | number>; files: FileRec[]; description: string; questions: string; voice: { description?: VoiceRec; questions?: VoiceRec } }
+
+/* ---------------- Staff area (admin) ---------------- */
+export type AdminItem = { id: string; product: ProductId; name: string; qty: string; answers: { q: string; a: string }[]; liked: { title: string; src: string }[]; files: { name: string; size: number }[]; description: string; voiceMs?: number; questions: string }
+export type AdminRequest = {
+  id: string; ref: string; state: "new" | "waiting" | "revive"; receivedAt: string
+  customer: { name: string; phone: string; email: string }; callMe?: boolean
+  items: AdminItem[]; fulfilment: "collection" | "delivery"; delivery?: { address: string; recipient: string; phone: string; notes: string }
+  deadline?: string; instructions: string
+}
+export type AdminPayment = { id: string; ref: string; customer: string; kind: "deposit" | "balance"; amount: number; method: Method; submittedAt: string; hasProof: boolean; state: "pending" | "approved" | "rejected"; log: string[] }
+export type AdminThreadMsg = { from: "customer" | "staff"; at: string; text: string }
+export type AdminMessage = { id: string; customer: string; refLabel: string; refPath: string; topic: string; at: string; voice?: boolean; thread: AdminThreadMsg[]; replied: boolean }
+export type AdminRevive = { id: string; quoteRef: string; quotePath: string; customer: string; expiredAt: string; requestedAt: string; total: number; state: "checking" | "reactivated" | "updating" }
+export type AdminArtwork = { id: string; orderNumber: string; orderPath: string; customer: string; file: string; size: number; uploadedAt: string; state: ArtworkState; note?: string }
+export type AdminJob = { id: string; number: string; orderPath: string; customer: string; summary: string; status: OrderStatus; estFinish: string; payment: PaymentStatus }
+export type AdminData = {
+  requests: AdminRequest[]; payments: AdminPayment[]; messages: AdminMessage[]; revives: AdminRevive[]; artwork: AdminArtwork[]; jobs: AdminJob[]
+  sales: { day: { label: string; mwk: number }[]; week: { label: string; mwk: number }[]; month: { label: string; mwk: number }[] }
+  orders: { received: number; completed: number; cancelled: number; pending: number }
+  activity: { at: string; who: string; what: string }[]
+}

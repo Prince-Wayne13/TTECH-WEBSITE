@@ -1,0 +1,972 @@
+From 305e03c8d5ad74599bc2190151ce80cc631b7cab Mon Sep 17 00:00:00 2001
+From: sekinna claude <sekinna-claude@users.noreply.local>
+Date: Sun, 29 Nov 2026 20:19:11 +0000
+Subject: [PATCH] Add How to Order, My quotes and My orders, and staff
+ dashboard, quote workbench and inbox
+
+---
+ deliverables/API_CONTRACT.md       |  16 ++++
+ project_log.md                     |   7 ++
+ src/app/App.tsx                    |   9 +-
+ src/app/store.ts                   |   2 +-
+ src/components/journey.tsx         |  50 +++++++++++
+ src/data/admin.ts                  |  63 +++++++++++++
+ src/data/api.ts                    |  11 ++-
+ src/data/contract.ts               |  21 +++++
+ src/data/journey.ts                |  43 +++++++++
+ src/data/stub.ts                   |  10 ++-
+ src/pages/HowToOrder.tsx           |  83 +++++++++++++++++
+ src/pages/MyJobs.tsx               |  97 ++++++++++++++++++++
+ src/pages/admin/AdminShell.tsx     |  43 +++++++++
+ src/pages/admin/Dashboard.tsx      |  93 +++++++++++++++++++
+ src/pages/admin/Inbox.tsx          | 139 +++++++++++++++++++++++++++++
+ src/pages/admin/QuoteWorkbench.tsx | 101 +++++++++++++++++++++
+ 16 files changed, 782 insertions(+), 6 deletions(-)
+ create mode 100644 src/components/journey.tsx
+ create mode 100644 src/data/admin.ts
+ create mode 100644 src/data/journey.ts
+ create mode 100644 src/pages/HowToOrder.tsx
+ create mode 100644 src/pages/MyJobs.tsx
+ create mode 100644 src/pages/admin/AdminShell.tsx
+ create mode 100644 src/pages/admin/Dashboard.tsx
+ create mode 100644 src/pages/admin/Inbox.tsx
+ create mode 100644 src/pages/admin/QuoteWorkbench.tsx
+
+diff --git a/deliverables/API_CONTRACT.md b/deliverables/API_CONTRACT.md
+index 50fc6fd..ccdd30f 100644
+--- a/deliverables/API_CONTRACT.md
++++ b/deliverables/API_CONTRACT.md
+@@ -18,4 +18,20 @@ Types live in `src/data/contract.ts`. Stub implementation in `src/data/api.ts` (
+ | `POST /orders/:id/files` | `OrderFile` | Staff set state: approved, needs correction, rejected |
+ | `POST /messages` | `{ok}` | Topic, text or voice note, optional picture; tied to a quote or order; replies by email and WhatsApp |
+ | `POST /call-requests` | `{ok}` | Please call me |
++| `GET /quotes` | `Quote[]` | My quotes list (signed-in customer only). Tag and next step are worked out from the tag |
++| `GET /orders` | `Order[]` | My orders list. An order exists only after staff approve the deposit |
++
++**Staff area (admin).** Staff sign-in only: Prince and Galf (SRS FR-85). Types: `AdminData`, `AdminRequest`, `AdminPayment`, `AdminMessage`, `AdminRevive`, `AdminArtwork`, `AdminJob` in `contract.ts`. Every write records who did it and when (FR-93).
++
++| Call | Returns | Notes |
++|---|---|---|
++| `GET /admin/dashboard` | `AdminData` | Queues, jobs in progress, sales (day, week, month), order counts, recent activity |
++| `GET /admin/quote-requests/:id` | `AdminRequest` | Customer, items, answers, liked pictures, files, description, voice note, questions |
++| `POST /admin/quote-requests/:id/quote` | `{ok}` | Staff price each item, transport, turnaround. Sends a link by email and WhatsApp. Valid 14 days |
++| `POST /admin/payments/:id/approve` | `{ok}` | Cash needs approval only. Bank and mobile money need a proof picture first. Deposit approval creates the order |
++| `POST /admin/payments/:id/reject` | `{ok}` | Needs a reason; customer is told |
++| `POST /admin/payments/:id/proof` | `{ok}` | Staff upload proof on the customer's behalf; records uploader and time |
++| `POST /admin/messages/:id/reply` | `{ok}` | Reply shows under the quote or order; customer told by email and WhatsApp |
++| `POST /admin/revives/:id/decision` | `{ok}` | `reactivate` (new 14 days) or `updated-quote` |
++| `POST /admin/artwork/:id/review` | `{ok}` | `approved`, `needs correction` (with note) or `rejected` |
+ Not in the contract on purpose: prices on public pages, cart, checkout, card payment, discount codes, re-order, saved addresses, proof approval by the customer, cancel by the customer.
+diff --git a/project_log.md b/project_log.md
+index 9c8a747..1a8cf3d 100644
+--- a/project_log.md
++++ b/project_log.md
+@@ -51,3 +51,10 @@
+ - Code change: hero cards and hero collage now use real photos; product carousel ID cards uses white studio lanyards; promo grid expanded 4 -> 8 flyers (data/promos.ts); portfolio rewritten with 14 real photo entries + 3 sticker placeholders (data/stub.ts); new GalleryGrid section with 12 photos (data/gallery.ts, blocks.tsx, Home.tsx); 41 images in public/images (2.8 MB, lazy loaded).
+ - Verified: npm run check and npm run build pass; patch verified to apply cleanly with git am on a fresh clone after untracking node_modules. Not visually tested in a browser.
+ - Note: portfolio items showing client names/logos are flagged privacyChecked: false in stub.ts.
++
++## 2026-11-29 20:19:11 UTC - sekinna claude
++- Discussion: user approved 4 pages (Admin dashboard, Admin quote workbench, Admin inbox, My quotes and My orders) and added How to Order with stage-by-stage guidance. Read SRS v3.2, page map, customer screens and design decisions from Obsidian-Vault first.
++- Code change: new pages How to Order (src/pages/HowToOrder.tsx), My quotes and My orders (src/pages/MyJobs.tsx), admin Dashboard, Quote workbench, Inbox with tabs Payments, Messages, Revive requests, Artwork (src/pages/admin/*). Routes #/how-to-order, #/my-quotes, #/my-orders, #/admin, #/admin/quote/:id, #/admin/inbox?tab=.
++- Code change: shared stage guide data (src/data/journey.ts) and progress components (src/components/journey.tsx); sample staff data (src/data/admin.ts); admin types in contract.ts; stub API calls; session now has a staff name; 3 more sample quotes and 3 more sample orders.
++- Docs: deliverables/API_CONTRACT.md extended with list and staff endpoints.
++- Verified: npm run check and npm run build pass. Ran every route and key actions in a simulated browser (jsdom): lists, gates, send quote, approve payment, proof gate, reply, step guide. Not looked at in a real browser; visual polish and mobile layout still to check by eye.
+diff --git a/src/app/App.tsx b/src/app/App.tsx
+index 605bc33..41b6508 100644
+--- a/src/app/App.tsx
++++ b/src/app/App.tsx
+@@ -10,6 +10,11 @@ import GetQuote from "../pages/GetQuote"
+ import QuotePage from "../pages/Quote"
+ import OrderPage from "../pages/Order"
+ import Placeholder from "../pages/Placeholder"
++import MyJobs from "../pages/MyJobs"
++import HowToOrder from "../pages/HowToOrder"
++import AdminDashboard from "../pages/admin/Dashboard"
++import AdminQuote from "../pages/admin/QuoteWorkbench"
++import AdminInbox from "../pages/admin/Inbox"
+ import ComponentSheet from "../pages/ComponentSheet"
+ import { settleInterrupted } from "./store"
+ 
+@@ -18,12 +23,12 @@ export default function App() {
+   useEffect(() => { settleInterrupted() }, [])
+   useEffect(() => { window.scrollTo(0, 0); document.getElementById("hero-title")?.focus({ preventScroll: true }) }, [r.path])
+   const k = r.segs[0] ?? ""
+-  const page = k === "" ? <Home /> : k === "get-a-quote" ? <GetQuote /> : k === "quote" ? <QuotePage /> : k === "order" ? <OrderPage /> : k === "components" ? <ComponentSheet /> : <Placeholder />
++  const page = k === "" ? <Home /> : k === "get-a-quote" ? <GetQuote /> : k === "quote" ? <QuotePage /> : k === "order" ? <OrderPage /> : k === "components" ? <ComponentSheet /> : k === "my-quotes" || k === "my-orders" ? <MyJobs /> : k === "how-to-order" ? <HowToOrder /> : k === "admin" ? (r.segs[1] === "quote" ? <AdminQuote /> : r.segs[1] === "inbox" ? <AdminInbox /> : <AdminDashboard />) : <Placeholder />
+   return (
+     <>
+       <div id="app" className="min-h-dvh pb-[56px] md:pb-0">
+         <a href="#main" className="sr-only z-[90] bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+-        <TopProgress /><PillNav />{page}<Footer /><PreviewPanel />
++        <TopProgress />{k === "admin" ? page : <><PillNav />{page}<Footer /></>}<PreviewPanel />
+       </div>
+       <ModalHost />
+     </>
+diff --git a/src/app/store.ts b/src/app/store.ts
+index 89fe3dd..d9f824e 100644
+--- a/src/app/store.ts
++++ b/src/app/store.ts
+@@ -4,7 +4,7 @@ import { idbDel } from "../lib/idb"
+ import { uid } from "../lib/cx"
+ 
+ /* ---------------- session ---------------- */
+-export const session = createStore({ signedIn: false, returnTo: "" as string }, "ttech.session")
++export const session = createStore({ signedIn: false, staff: "" as string, returnTo: "" as string }, "ttech.session")
+ export const useSession = () => useStore(session)
+ 
+ /* ---------------- design-review preview (not part of the product) ---------------- */
+diff --git a/src/components/journey.tsx b/src/components/journey.tsx
+new file mode 100644
+index 0000000..62b5148
+--- /dev/null
++++ b/src/components/journey.tsx
+@@ -0,0 +1,50 @@
++import { cx } from "../lib/cx"
++import { Icon } from "../ui/icons"
++import { ORDER_FLOW } from "../data/config"
++import type { Order, OrderStatus, Quote, QuoteTag } from "../data/contract"
++
++/** Compact progress dots. The current step is named, the others are dots. Works for quotes and orders. */
++export function StageDots({ steps, cur, state = "normal" }: { steps: readonly string[]; cur: number; state?: "normal" | "warn" | "done" }) {
++  return (
++    <ol className="flex items-center gap-1.5" aria-label={`Step ${cur + 1} of ${steps.length}: ${steps[cur]}`}>
++      {steps.map((s, i) => {
++        const done = i < cur || state === "done", now = i === cur && state !== "done"
++        return (
++          <li key={s} className="flex items-center gap-1.5" aria-current={now ? "step" : undefined}>
++            <span aria-hidden="true" className={cx("grid size-4 place-items-center rounded-ctl border", done ? "border-primary bg-primary text-primary-foreground" : now ? (state === "warn" ? "border-destructive bg-card outline outline-2 outline-destructive" : "border-accent bg-card outline outline-2 outline-accent") : "border-border bg-card")}>{done && <Icon name="check" size={11} strokeWidth={2.5} />}</span>
++            {now && <span className="text-[12px] font-semibold">{s}</span>}
++            {i < steps.length - 1 && <span aria-hidden="true" className={cx("h-px w-3 sm:w-5", i < cur || state === "done" ? "bg-primary" : "bg-border")} />}
++          </li>
++        )
++      })}
++    </ol>
++  )
++}
++export const QUOTE_STEPS_SHORT = ["Request", "Waiting", "Quote sent", "Accepted"] as const
++const QI: Record<QuoteTag, number> = { Draft: 0, "Waiting for quote": 1, Sent: 2, Expired: 2, Checking: 2, Accepted: 3 }
++export const QuoteStage = ({ tag }: { tag: QuoteTag }) => <StageDots steps={QUOTE_STEPS_SHORT} cur={QI[tag]} state={tag === "Expired" ? "warn" : tag === "Accepted" ? "done" : "normal"} />
++export const OrderStage = ({ status }: { status: OrderStatus }) => status === "Cancelled" ? <span className="text-[12px] font-semibold text-destructive">Cancelled</span> : <StageDots steps={ORDER_FLOW} cur={Math.max(0, ORDER_FLOW.indexOf(status as any))} state={status === "Completed" ? "done" : "normal"} />
++
++/** What the customer should do next, in plain words. `mine` means it is the customer's turn. */
++export function quoteNext(q: Quote): { text: string; mine: boolean } {
++  switch (q.tag) {
++    case "Draft": return { text: "Finish your request and send it.", mine: true }
++    case "Waiting for quote": return { text: "We are pricing it. Nothing to do.", mine: false }
++    case "Sent": return { text: "Read the quote and pay 50% to start.", mine: true }
++    case "Accepted": return { text: q.orderId ? "Accepted. Follow it in My orders." : "Accepted. Staff are checking your payment.", mine: false }
++    case "Expired": return { text: "Expired. Press Revive.", mine: true }
++    case "Checking": return { text: "We are checking the price. Nothing to do.", mine: false }
++  }
++}
++export function orderNext(o: Order): { text: string; mine: boolean } {
++  const unpaid = o.payment !== "paid" && o.payment !== "refunded"
++  switch (o.status) {
++    case "Quote sent": return { text: "Read the quote and pay 50%.", mine: true }
++    case "Awaiting payment": return { text: "Pay the 50% deposit.", mine: true }
++    case "Artwork review": return o.files.length === 0 ? { text: "Upload your artwork.", mine: true } : { text: "Staff are checking your artwork.", mine: false }
++    case "In production": return { text: "Printing. Nothing to do.", mine: false }
++    case "Ready": return unpaid ? { text: "Finished. Pay the other 50% to collect.", mine: true } : { text: "Finished. Come and collect it.", mine: true }
++    case "Completed": return { text: "You have your order.", mine: false }
++    case "Cancelled": return { text: "This order will not go ahead.", mine: false }
++  }
++}
+diff --git a/src/data/admin.ts b/src/data/admin.ts
+new file mode 100644
+index 0000000..0a85409
+--- /dev/null
++++ b/src/data/admin.ts
+@@ -0,0 +1,63 @@
++import { img } from "./config"
++import type { AdminData, AdminRequest } from "./contract"
++
++/** SAMPLE staff data for design review. Names, numbers and amounts are made up. */
++const iso = (d: number) => new Date(Date.now() + d * 86400000).toISOString()
++const L = (title: string, file: string) => ({ title, src: img("portfolio/" + file) })
++
++export const REQUESTS: AdminRequest[] = [
++  { id: "r-2001", ref: "Q-0002", state: "new", receivedAt: iso(-0.2), customer: { name: "Sample Customer A", phone: "+265 000 000 001", email: "a@example.invalid" }, callMe: true,
++    fulfilment: "delivery", delivery: { address: "Plot 00, Area 00, Lilongwe", recipient: "Sample Recipient", phone: "+265 000 000 001", notes: "Call when you arrive." }, deadline: iso(9), instructions: "Need everything before the church conference.",
++    items: [
++      { id: "i1", product: "banners", name: "Pull-up banners", qty: "2", answers: [{ q: "Main colour", a: "Deep blue" }, { q: "Side colour", a: "White" }, { q: "Size", a: "85 x 200 cm" }, { q: "Material", a: "PVC" }], liked: [L("Pull-up banner set", "rollup-banners-3.webp"), L("Roll-up banner stands in a row", "rollup-banners-2.webp")], files: [{ name: "logo-final.pdf", size: 2_400_000 }], description: "Our logo at the top, the words Welcome to the conference in the middle, our phone number at the bottom.", voiceMs: 42000, questions: "Can the stands be delivered together with the banners?" },
++      { id: "i2", product: "tshirts", name: "Branded T-shirts", qty: "12", answers: [{ q: "Shirt colour", a: "White" }, { q: "Print size", a: "A4 front" }, { q: "Sizes", a: "4 M, 5 L, 3 XL" }], liked: [L("Branded polos and shirts", "polos-shirts.webp")], files: [], description: "Same logo on the chest, small.", questions: "" },
++    ] },
++  { id: "r-2002", ref: "Q-0011", state: "new", receivedAt: iso(-0.6), customer: { name: "Sample Customer B", phone: "+265 000 000 002", email: "b@example.invalid" },
++    fulfilment: "collection", instructions: "", items: [
++      { id: "i1", product: "idcards", name: "PVC ID cards", qty: "40", answers: [{ q: "Card side", a: "Both sides" }, { q: "Lanyard hole", a: "Yes" }, { q: "Photo on card", a: "Yes" }], liked: [L("ID lanyards with card holders", "id-lanyards.webp")], files: [{ name: "card-front.png", size: 1_100_000 }, { name: "card-back.png", size: 900_000 }], description: "Staff cards for a school. Photo left, name and number right.", questions: "Do you print photos from a spreadsheet?" },
++    ] },
++  { id: "r-2003", ref: "Q-0012", state: "waiting", receivedAt: iso(-1.4), customer: { name: "Sample Customer C", phone: "+265 000 000 003", email: "c@example.invalid" },
++    fulfilment: "collection", instructions: "Big job. Please call before pricing.", items: [
++      { id: "i1", product: "large", name: "Large-format print", qty: "1", answers: [{ q: "Size", a: "3 x 2 m" }, { q: "Material", a: "Vinyl" }, { q: "Where it goes", a: "Shop wall" }], liked: [L("Shop sign panel", "shop-sign.webp"), L("Truck wall vinyl wrap", "truck-wrap.webp")], files: [{ name: "wall-design.zip", size: 8_700_000 }], description: "Full colour wall wrap for our new shop.", questions: "Can you install it?" },
++    ] },
++]
++
++export const ADMIN: AdminData = {
++  requests: REQUESTS,
++  payments: [
++    { id: "pay1", ref: "Q-0004", customer: "Sample Customer D", kind: "deposit", amount: 194500, method: "mobile", submittedAt: iso(-0.1), hasProof: true, state: "pending", log: [] },
++    { id: "pay2", ref: "TT-0003", customer: "Sample Customer E", kind: "balance", amount: 85000, method: "cash", submittedAt: iso(-0.3), hasProof: false, state: "pending", log: [] },
++    { id: "pay3", ref: "TT-0002", customer: "Sample Customer F", kind: "balance", amount: 120000, method: "bank", submittedAt: iso(-1.1), hasProof: false, state: "pending", log: ["Customer paid at the bank and has not uploaded a picture."] },
++  ],
++  messages: [
++    { id: "m1", customer: "Sample Customer G", refLabel: "Order TT-0001", refPath: "/order/o-1001", topic: "Change my order or quote", at: iso(-0.15), voice: true, replied: false, thread: [{ from: "customer", at: iso(-0.15), text: "Voice note (0:18). Please make the banner blue darker and move the phone number up." }] },
++    { id: "m2", customer: "Sample Customer H", refLabel: "Quote Q-0003", refPath: "/quote/q-sent", topic: "Question", at: iso(-0.8), replied: false, thread: [{ from: "customer", at: iso(-0.8), text: "Can the stickers be cut round? And is delivery to Area 00 possible?" }] },
++    { id: "m3", customer: "Sample Customer I", refLabel: "Order TT-0004", refPath: "/order/o-1004", topic: "Report a mistake", at: iso(-2), replied: true, thread: [{ from: "customer", at: iso(-2), text: "Two shirts have the logo too low." }, { from: "staff", at: iso(-1.8), text: "Sorry about that. Please bring them in and we will reprint the two shirts." }] },
++  ],
++  revives: [
++    { id: "rv1", quoteRef: "Q-0006", quotePath: "/quote/q-checking", customer: "Sample Customer J", expiredAt: iso(-6), requestedAt: iso(-0.4), total: 389000, state: "checking" },
++    { id: "rv2", quoteRef: "Q-0005", quotePath: "/quote/q-expired", customer: "Sample Customer K", expiredAt: iso(-9), requestedAt: iso(-1.2), total: 144000, state: "checking" },
++  ],
++  artwork: [
++    { id: "a1", orderNumber: "TT-0002", orderPath: "/order/o-1002", customer: "Sample Customer F", file: "pull-up-front.pdf", size: 3_200_000, uploadedAt: iso(-0.2), state: "in review" },
++    { id: "a2", orderNumber: "TT-0001", orderPath: "/order/o-1001", customer: "Sample Customer G", file: "banner-front.png", size: 6_100_000, uploadedAt: iso(-3), state: "needs correction", note: "The picture is blurry at this size." },
++  ],
++  jobs: [
++    { id: "j1", number: "TT-0001", orderPath: "/order/o-1001", customer: "Sample Customer G", summary: "Pull-up banner x 2, T-shirts x 12", status: "In production", estFinish: iso(5), payment: "partly paid" },
++    { id: "j2", number: "TT-0003", orderPath: "/order/o-1003", customer: "Sample Customer E", summary: "PVC ID cards x 40", status: "Ready", estFinish: iso(-1), payment: "partly paid" },
++    { id: "j3", number: "TT-0002", orderPath: "/order/o-1002", customer: "Sample Customer F", summary: "Pull-up banner x 4", status: "Artwork review", estFinish: iso(8), payment: "partly paid" },
++  ],
++  sales: {
++    day: [{ label: "Mon", mwk: 180000 }, { label: "Tue", mwk: 95000 }, { label: "Wed", mwk: 310000 }, { label: "Thu", mwk: 140000 }, { label: "Fri", mwk: 420000 }, { label: "Sat", mwk: 260000 }, { label: "Sun", mwk: 0 }],
++    week: [{ label: "W1", mwk: 1050000 }, { label: "W2", mwk: 880000 }, { label: "W3", mwk: 1320000 }, { label: "W4", mwk: 1405000 }],
++    month: [{ label: "Jun", mwk: 3100000 }, { label: "Jul", mwk: 3650000 }, { label: "Aug", mwk: 2900000 }, { label: "Sep", mwk: 4200000 }, { label: "Oct", mwk: 4655000 }],
++  },
++  orders: { received: 38, completed: 29, cancelled: 2, pending: 7 },
++  activity: [
++    { at: iso(-0.05), who: "Galf", what: "Approved deposit for Q-0004 (mobile money)" },
++    { at: iso(-0.4), who: "Prince", what: "Sent quote Q-0003 to the customer" },
++    { at: iso(-1), who: "Galf", what: "Uploaded proof of payment for TT-0003 on the customer's behalf" },
++    { at: iso(-1.2), who: "Prince", what: "Revived quote Q-0005 after checking the price" },
++    { at: iso(-2), who: "Galf", what: "Changed TT-0001 to In production" },
++  ],
++}
+diff --git a/src/data/api.ts b/src/data/api.ts
+index 2c217a5..fe74188 100644
+--- a/src/data/api.ts
++++ b/src/data/api.ts
+@@ -1,8 +1,9 @@
+ import { preview } from "../app/store"
+ import { wait } from "../lib/cx"
+-import { PORTFOLIO, QUOTES, ORDERS } from "./stub"
++import { PORTFOLIO, QUOTES, ORDERS, QUOTE_LIST, ORDER_LIST } from "./stub"
++import { ADMIN, REQUESTS } from "./admin"
+ import { PRODUCTS } from "./products"
+-import type { Quote, Order } from "./contract"
++import type { Quote, Order, AdminData, AdminRequest } from "./contract"
+ 
+ /** Stub API. Same shapes the real API will return (see contract.ts). The preview panel can force loading, empty and error. */
+ const gate = async <T,>(data: () => T, delay = 700): Promise<T> => {
+@@ -16,6 +17,12 @@ export const api = {
+   portfolio: () => gate(() => (preview.get().pageState === "empty" ? [] : PORTFOLIO), 700),
+   quote: (id: string) => gate((): Quote | null => (preview.get().pageState === "empty" ? null : QUOTES[id] ?? null), 600),
+   order: (id: string) => gate((): Order | null => (preview.get().pageState === "empty" ? null : ORDERS[id] ?? null), 600),
++  quotes: () => gate((): Quote[] => (preview.get().pageState === "empty" ? [] : QUOTE_LIST), 600),
++  orders: () => gate((): Order[] => (preview.get().pageState === "empty" ? [] : ORDER_LIST), 600),
++  admin: () => gate((): AdminData => ADMIN, 600),
++  adminRequest: (id: string) => gate((): AdminRequest | null => REQUESTS.find((r) => r.id === id) ?? null, 600),
++  async sendQuote() { await wait(900); if (preview.get().sendFails) throw new Error("We could not send the quote. Nothing was sent. Try again."); return { ok: true } },
++  async staffAction() { await wait(600); return { ok: true } },
+   async sendRequest() { await wait(900); if (preview.get().sendFails) throw new Error("We could not send your request. Your answers are saved. Try again, or use Talk to staff."); return { ref: "Q-0007" } },
+   async saveDraft() { await wait(500); return { ok: true } },
+   async sendMessage() { await wait(800); return { ok: true } },
+diff --git a/src/data/contract.ts b/src/data/contract.ts
+index 66d1471..90357c6 100644
+--- a/src/data/contract.ts
++++ b/src/data/contract.ts
+@@ -41,3 +41,24 @@ export type MessageTopic = "change" | "mistake" | "complaint" | "suggestion" | "
+ export type FileRec = { id: string; name: string; size: number; type: string; progress: number; state: "uploading" | "done" | "failed"; error?: string }
+ export type VoiceRec = { id: string; ms: number; mime: string; source: "recorded" | "attached" }
+ export type DraftItem = { id: string; product: ProductId; liked: string[]; answers: Record<string, string | number>; files: FileRec[]; description: string; questions: string; voice: { description?: VoiceRec; questions?: VoiceRec } }
++
++/* ---------------- Staff area (admin) ---------------- */
++export type AdminItem = { id: string; product: ProductId; name: string; qty: string; answers: { q: string; a: string }[]; liked: { title: string; src: string }[]; files: { name: string; size: number }[]; description: string; voiceMs?: number; questions: string }
++export type AdminRequest = {
++  id: string; ref: string; state: "new" | "waiting" | "revive"; receivedAt: string
++  customer: { name: string; phone: string; email: string }; callMe?: boolean
++  items: AdminItem[]; fulfilment: "collection" | "delivery"; delivery?: { address: string; recipient: string; phone: string; notes: string }
++  deadline?: string; instructions: string
++}
++export type AdminPayment = { id: string; ref: string; customer: string; kind: "deposit" | "balance"; amount: number; method: Method; submittedAt: string; hasProof: boolean; state: "pending" | "approved" | "rejected"; log: string[] }
++export type AdminThreadMsg = { from: "customer" | "staff"; at: string; text: string }
++export type AdminMessage = { id: string; customer: string; refLabel: string; refPath: string; topic: string; at: string; voice?: boolean; thread: AdminThreadMsg[]; replied: boolean }
++export type AdminRevive = { id: string; quoteRef: string; quotePath: string; customer: string; expiredAt: string; requestedAt: string; total: number; state: "checking" | "reactivated" | "updating" }
++export type AdminArtwork = { id: string; orderNumber: string; orderPath: string; customer: string; file: string; size: number; uploadedAt: string; state: ArtworkState; note?: string }
++export type AdminJob = { id: string; number: string; orderPath: string; customer: string; summary: string; status: OrderStatus; estFinish: string; payment: PaymentStatus }
++export type AdminData = {
++  requests: AdminRequest[]; payments: AdminPayment[]; messages: AdminMessage[]; revives: AdminRevive[]; artwork: AdminArtwork[]; jobs: AdminJob[]
++  sales: { day: { label: string; mwk: number }[]; week: { label: string; mwk: number }[]; month: { label: string; mwk: number }[] }
++  orders: { received: number; completed: number; cancelled: number; pending: number }
++  activity: { at: string; who: string; what: string }[]
++}
+diff --git a/src/data/journey.ts b/src/data/journey.ts
+new file mode 100644
+index 0000000..18a0494
+--- /dev/null
++++ b/src/data/journey.ts
+@@ -0,0 +1,43 @@
++import type { OrderStatus, QuoteTag } from "./contract"
++import { PH } from "./config"
++
++/** The customer journey in plain words. Used by How to Order, My quotes and My orders so every page tells the same story. */
++export type Stage = {
++  id: string; title: string; who: "You" | "T-Tech"; tag: string; summary: string
++  you: string[]; we: string[]; time: string; cta?: { label: string; href: string }
++}
++export const STAGES: Stage[] = [
++  { id: "ask", title: "Ask for a quote", who: "You", tag: "Draft", summary: "Pick what you want printed and tell us the details. This is a request, not a purchase. Nothing is charged.",
++    you: ["Pick a product, such as banners.", "Look at past work and tick the ones you like (you can skip this).", "Answer a few short questions, such as colours and size.", "Add your own design, describe it, or record a voice note."],
++    we: ["Nothing yet. You can stop at any time: Save and finish later keeps it as a Draft."], time: "About 5 minutes", cta: { label: "Start a request", href: "#/get-a-quote" } },
++  { id: "wait", title: "We write your quote", who: "T-Tech", tag: "Waiting for quote", summary: "Staff read your request, check the design and work out the price. There is nothing for you to do now.",
++    you: ["Wait. You do not need to send anything else.", "If you are in a hurry, press Talk to staff or message us on WhatsApp."], we: ["Check your answers, pictures and files.", "Work out the price and the finish date.", "Call or message you if we need a better file or more details."], time: "Usually one working day" + PH },
++  { id: "read", title: "Your quote arrives", who: "You", tag: "Sent", summary: "We send you a link by email and WhatsApp. Open it to see the price, the items and the finish date. It is valid for 14 days.",
++    you: ["Read every line of the quote.", "Ask us if something is not right: use Something is wrong or needs changing.", "If 14 days pass, the quote shows Expired. Press Revive and we check the price again."], we: ["Keep the price for 14 days.", "Remind you by WhatsApp before it expires."], time: "14 days to decide", cta: { label: "See My quotes", href: "#/my-quotes" } },
++  { id: "pay", title: "Agree and pay 50%", who: "You", tag: "Accepted", summary: "Tick the terms and pay half. Work starts only after we approve this payment.",
++    you: ["Tick the terms.", "Pay 50% by cash, bank transfer or mobile money.", "For bank and mobile money, upload a picture of your proof of payment."], we: ["Check your payment and approve it. Cash needs no picture.", "Create your order with its own number."], time: "Approved within working hours" + PH },
++  { id: "art", title: "Send your artwork", who: "You", tag: "Artwork review", summary: "Upload your design file. Staff check that it will print well. If it will not, we call you and ask for a better file. There is no charge for asking.",
++    you: ["Upload PDF, JPG, PNG or ZIP files, up to 10 MB each.", "Your designer sends the proof on WhatsApp. Reply OK to approve it."], we: ["Check size, sharpness and margins.", "Tell you if a file needs fixing."], time: "Same or next working day" + PH, cta: { label: "See My orders", href: "#/my-orders" } },
++  { id: "make", title: "We print", who: "T-Tech", tag: "In production", summary: "Your job is being printed. Your order shows the date we aim to finish.",
++    you: ["Wait for our message. You can pay the other 50% at any time."], we: ["Print, cut and finish your job.", "Update the status on your order."], time: "See the estimate on your order" },
++  { id: "ready", title: "Ready, pay the rest", who: "You", tag: "Ready", summary: "Your job is finished. Ready does not mean collected. You can only collect when the order is paid in full.",
++    you: ["Pay the other 50% if you have not yet.", "Wait for staff to approve it."], we: ["Approve your second payment.", "Keep the job safe for you."], time: "Pay the other half at any time" },
++  { id: "done", title: "Collect or delivery", who: "You", tag: "Completed", summary: "Come to the shop, or we deliver and install it. Bring your order number and ID. Then the order is Completed.",
++    you: ["Bring your order number and a photo ID.", "For delivery, keep your phone on. We call before we arrive."], we: ["Hand over the job, or deliver and install it.", "Mark the order Completed."], time: "On the day you choose" },
++]
++
++/** What every tag means and what to do about it. */
++export const TAG_HELP: { tag: QuoteTag | OrderStatus; kind: "Quote" | "Order"; meaning: string; next: string; mine: boolean }[] = [
++  { tag: "Draft", kind: "Quote", meaning: "You started a request but have not sent it.", next: "Finish it and press Send request.", mine: true },
++  { tag: "Waiting for quote", kind: "Quote", meaning: "We have your request and are pricing it.", next: "Nothing. We will message you.", mine: false },
++  { tag: "Sent", kind: "Quote", meaning: "Your quote is ready to read.", next: "Read it, tick the terms and pay 50%.", mine: true },
++  { tag: "Accepted", kind: "Quote", meaning: "You agreed and paid. Staff are checking the payment.", next: "Watch My orders for your order.", mine: false },
++  { tag: "Expired", kind: "Quote", meaning: "14 days passed without an answer.", next: "Press Revive.", mine: true },
++  { tag: "Checking", kind: "Quote", meaning: "You asked to revive it. Staff are checking the price.", next: "Nothing. It cannot be accepted until we finish checking.", mine: false },
++  { tag: "Awaiting payment", kind: "Order", meaning: "We are waiting for your 50% deposit.", next: "Pay the deposit.", mine: true },
++  { tag: "Artwork review", kind: "Order", meaning: "We need your file, or we are checking it.", next: "Upload artwork, or fix a file we asked about.", mine: true },
++  { tag: "In production", kind: "Order", meaning: "Your job is being printed.", next: "Nothing. We tell you when it is ready.", mine: false },
++  { tag: "Ready", kind: "Order", meaning: "Finished and waiting. Not collected yet.", next: "Pay the other 50% if unpaid, then collect.", mine: false },
++  { tag: "Completed", kind: "Order", meaning: "You have your order.", next: "Message us if something is wrong.", mine: false },
++  { tag: "Cancelled", kind: "Order", meaning: "This order will not go ahead.", next: "Message the shop with questions.", mine: false },
++]
+diff --git a/src/data/stub.ts b/src/data/stub.ts
+index 7385c5b..1d51589 100644
+--- a/src/data/stub.ts
++++ b/src/data/stub.ts
+@@ -46,6 +46,9 @@ export const QUOTES: Record<string, Quote> = {
+   "q-accepted": base("q-accepted", "Q-0004", "Accepted", { sentAt: iso(-8), expiresAt: iso(6), orderId: "o-1001", acceptance: { at: iso(-1), name: "Sample Customer", stage: "checking" } }),
+   "q-expired": base("q-expired", "Q-0005", "Expired", { sentAt: iso(-20), expiresAt: iso(-6) }),
+   "q-checking": base("q-checking", "Q-0006", "Checking", { sentAt: iso(-20), expiresAt: iso(-6) }),
++  "q-acc-2": base("q-acc-2", "Q-0008", "Accepted", { sentAt: iso(-12), expiresAt: iso(2), orderId: "o-1002", acceptance: { at: iso(-9), name: "Sample Customer", stage: "approved" }, requestSummary: ["Pull-up banner x 4"] }),
++  "q-acc-3": base("q-acc-3", "Q-0009", "Accepted", { sentAt: iso(-22), expiresAt: iso(-8), orderId: "o-1003", acceptance: { at: iso(-18), name: "Sample Customer", stage: "approved" }, requestSummary: ["PVC ID cards x 40"] }),
++  "q-acc-4": base("q-acc-4", "Q-0010", "Accepted", { sentAt: iso(-40), expiresAt: iso(-26), orderId: "o-1004", acceptance: { at: iso(-36), name: "Sample Customer", stage: "approved" }, requestSummary: ["Branded T-shirts x 24"] }),
+ }
+ 
+ const tail = (id: string, status: Order["status"], payment: Order["payment"], extra: Partial<Order> = {}): Order => ({
+@@ -60,6 +63,11 @@ const tail = (id: string, status: Order["status"], payment: Order["payment"], ex
+     { id: "m2", from: "staff", at: iso(-2.8), topic: "Question", text: "Yes. We will use the darker blue. No change to the price." },
+   ], ...extra,
+ })
+-export const ORDERS: Record<string, Order> = { "o-1001": tail("o-1001", "In production", "partly paid", { proof: { savedAt: iso(-2), by: "Staff" } }) }
++export const ORDERS: Record<string, Order> = {
++  "o-1001": tail("o-1001", "In production", "partly paid", { proof: { savedAt: iso(-2), by: "Staff" } }),
++  "o-1002": tail("o-1002", "Artwork review", "partly paid", { number: "TT-0002", quoteId: "q-acc-2", createdAt: iso(-9), estFinish: iso(8), files: [], artworkApproved: false, messages: [] }),
++  "o-1003": tail("o-1003", "Ready", "partly paid", { number: "TT-0003", quoteId: "q-acc-3", createdAt: iso(-18), estFinish: iso(-1), messages: [] }),
++  "o-1004": tail("o-1004", "Completed", "paid", { number: "TT-0004", quoteId: "q-acc-4", createdAt: iso(-36), estFinish: iso(-28), completedAt: iso(-26), messages: [] }),
++}
+ export const QUOTE_LIST = Object.values(QUOTES)
+ export const ORDER_LIST = Object.values(ORDERS)
+diff --git a/src/pages/HowToOrder.tsx b/src/pages/HowToOrder.tsx
+new file mode 100644
+index 0000000..c357624
+--- /dev/null
++++ b/src/pages/HowToOrder.tsx
+@@ -0,0 +1,83 @@
++import { useState } from "react"
++import { Band } from "../components/Band"
++import { cx } from "../lib/cx"
++import { Button, Tag, SectionTitle } from "../ui/primitives"
++import { Icon } from "../ui/icons"
++import { STAGES, TAG_HELP } from "../data/journey"
++import { FILE_RULES, SHOP, waLink } from "../data/config"
++import { openModal, session } from "../app/store"
++import { go } from "../app/router"
++
++const startQuote = () => { if (session.get().signedIn) go("/get-a-quote"); else openModal("auth", { returnTo: "/get-a-quote" }) }
++
++export default function HowToOrder() {
++  const [i, setI] = useState(0); const s = STAGES[i]
++  const pick = (n: number) => setI(Math.max(0, Math.min(STAGES.length - 1, n)))
++  return (
++    <main id="main" className="pb-10 pt-6">
++      <Band kind="grid" tone="sky" cover={92} side="left" className="py-10 md:py-14"><div className="wrap">
++        <p className="eyebrow mb-3">How to order</p>
++        <h1 id="hero-title" tabIndex={-1} className="display text-balance">From first idea to a finished job, in {STAGES.length} steps.</h1>
++        <p className="mt-5 max-w-[580px] text-[16px] leading-relaxed text-muted-foreground text-pretty">There is no cart and no price on this site. You ask, we quote, you pay half, we print, you pay the rest and collect. Press a step to see what you do and what we do.</p>
++        <div className="mt-8 flex flex-wrap gap-3"><Button size="L" iconRight="arrowRight" onClick={startQuote}>Get a quote</Button><Button size="L" variant="secondary" as="a" href={waLink("Hello T-Tech, I have a question about how to order.")} target="_blank" rel="noreferrer">Ask on WhatsApp</Button></div>
++      </div></Band>
++
++      <Band kind="grid" tone="stone" cover={86} side="right" className="mt-10 py-10"><div className="wrap">
++        <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
++          <nav aria-label="Steps" className="lg:col-span-5">
++            <ol className="border-y border-border">
++              {STAGES.map((st, n) => (
++                <li key={st.id} className={cx(n > 0 && "border-t border-border")}>
++                  <button type="button" aria-current={n === i ? "step" : undefined} onClick={() => pick(n)} className={cx("hit relative flex w-full items-center gap-4 px-3 py-4 text-left transition-colors", n === i ? "bg-card" : "hover:bg-black/[.03]")}>
++                    <span aria-hidden="true" className={cx("grid size-8 shrink-0 place-items-center rounded-ctl border text-[13px] font-semibold", n < i ? "border-primary bg-primary text-primary-foreground" : n === i ? "border-accent outline outline-2 outline-accent bg-card" : "border-border bg-card text-muted-foreground")}>{n < i ? <Icon name="check" size={14} strokeWidth={2.5} /> : n + 1}</span>
++                    <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{st.title}</span><span className="block text-[12px] text-muted-foreground">{st.who === "You" ? "Your turn" : "We do this"} · Tag: {st.tag}</span></span>
++                    <Icon name="chevRight" size={16} className="shrink-0 text-muted-foreground" />
++                  </button>
++                </li>
++              ))}
++            </ol>
++          </nav>
++
++          <section aria-live="polite" aria-label={s.title} className="lg:col-span-7">
++            <div className="border border-border bg-card p-6 sm:p-8 lg:sticky lg:top-24">
++              <div className="flex flex-wrap items-center gap-3"><span className="eyebrow mono">Step {i + 1} of {STAGES.length}</span><Tag size="S" tone={s.who === "You" ? "solid" : "soft"}>{s.who === "You" ? "Your turn" : "T-Tech does this"}</Tag><Tag size="S" tone="outline">You will see: {s.tag}</Tag></div>
++              <h2 className="t-page mt-3">{s.title}</h2>
++              <p className="mt-3 text-[16px] text-muted-foreground text-pretty">{s.summary}</p>
++              <div className="mt-6 grid gap-6 sm:grid-cols-2">
++                <div><h3 className="t-card flex items-center gap-2"><Icon name="user" size={16} />What you do</h3><ul className="mt-2 list-disc space-y-1.5 pl-5 text-[14px]">{s.you.map((t) => <li key={t}>{t}</li>)}</ul></div>
++                <div><h3 className="t-card flex items-center gap-2"><Icon name="box" size={16} />What we do</h3><ul className="mt-2 list-disc space-y-1.5 pl-5 text-[14px]">{s.we.map((t) => <li key={t}>{t}</li>)}</ul></div>
++              </div>
++              <p className="mt-6 flex items-center gap-2 border-t border-border pt-4 text-[14px]"><Icon name="clock" size={16} /><span className="text-muted-foreground">How long:</span><strong>{s.time}</strong></p>
++              <div className="mt-6 flex flex-wrap items-center gap-3">
++                <Button variant="secondary" icon="arrowLeft" disabled={i === 0} onClick={() => pick(i - 1)}>Back</Button>
++                <Button iconRight="arrowRight" disabled={i === STAGES.length - 1} onClick={() => pick(i + 1)}>Next step</Button>
++                {s.cta && <Button variant="ghost" as="a" href={s.cta.href} iconRight="arrowUpRight">{s.cta.label}</Button>}
++              </div>
++            </div>
++          </section>
++        </div>
++      </div></Band>
++
++      <section className="wrap mt-12 md:mt-16" aria-label="Things to know">
++        <SectionTitle>Three things to know</SectionTitle>
++        <div className="mt-5 grid gap-6 md:grid-cols-3">
++          <div className="border border-border bg-card p-5"><h3 className="t-card flex items-center gap-2"><Icon name="receipt" size={18} />Money</h3><ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14px]"><li>Prices are in Malawi Kwacha. Every job is quoted by our staff.</li><li>You pay 50% to start. Work starts after we approve it.</li><li>You pay the other 50% at any time. You can only collect when the order is paid in full.</li><li>Cash: pay at the shop, no picture needed. Bank and mobile money: upload a picture of your proof.</li></ul></div>
++          <div className="border border-border bg-card p-5"><h3 className="t-card flex items-center gap-2"><Icon name="file" size={18} />Your files</h3><ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14px]"><li>We accept {FILE_RULES.types.join(", ")} files.</li><li>The largest file is {FILE_RULES.maxMB} MB.</li><li>If a file will not print well, we call you and ask for a better one. There is no charge for asking.</li><li>No design? Describe it or record a voice note, and our designer helps.</li></ul></div>
++          <div className="border border-border bg-card p-5"><h3 className="t-card flex items-center gap-2"><Icon name="chat" size={18} />If something is wrong</h3><ul className="mt-3 list-disc space-y-1.5 pl-5 text-[14px]"><li>On any quote or order, press Something is wrong or needs changing.</li><li>Pick a card, write or record your message, add a picture if you like.</li><li>We reply by email and WhatsApp, and the reply shows under your quote or order.</li><li>A change to the price means a new quote.</li></ul></div>
++        </div>
++      </section>
++
++      <Band kind="grid" tone="sage" cover={84} side="left" className="mt-12 py-10 md:mt-16"><div className="wrap">
++        <SectionTitle>What the tags mean</SectionTitle>
++        <p className="mb-5 mt-1 text-[14px] text-muted-foreground">Every quote and order wears one tag. Find yours to see what it means and what to do.</p>
++        <div className="overflow-x-auto border border-border bg-card"><table className="w-full min-w-[640px] text-left text-[14px]">
++          <thead><tr className="border-b border-border text-[12px] text-muted-foreground"><th scope="col" className="px-4 py-3 font-semibold">Tag</th><th scope="col" className="px-4 py-3 font-semibold">On a</th><th scope="col" className="px-4 py-3 font-semibold">What it means</th><th scope="col" className="px-4 py-3 font-semibold">What to do</th></tr></thead>
++          <tbody>{TAG_HELP.map((t, n) => <tr key={t.tag} className={cx(n > 0 && "border-t border-border")}><td className="px-4 py-3"><Tag size="S" tone={t.mine ? "solid" : "outline"}>{t.tag}</Tag></td><td className="px-4 py-3 text-muted-foreground">{t.kind}</td><td className="px-4 py-3">{t.meaning}</td><td className="px-4 py-3 font-semibold">{t.next}</td></tr>)}</tbody>
++        </table></div>
++        <p className="mt-3 text-[12px] text-muted-foreground">A solid tag means it is usually your turn. Opening hours: {SHOP.hours[0].days}, {SHOP.hours[0].time}.</p>
++      </div></Band>
++
++      <section className="wrap mt-12 md:mt-16"><div className="flex flex-wrap items-center justify-between gap-4 border border-border bg-card p-6"><div><h2 className="t-section">Ready when you are</h2><p className="mt-1 text-[14px] text-muted-foreground">Asking for a quote is free and takes about 5 minutes.</p></div><Button size="L" iconRight="arrowRight" onClick={startQuote}>Get a quote</Button></div></section>
++    </main>
++  )
++}
+diff --git a/src/pages/MyJobs.tsx b/src/pages/MyJobs.tsx
+new file mode 100644
+index 0000000..0951f6d
+--- /dev/null
++++ b/src/pages/MyJobs.tsx
+@@ -0,0 +1,97 @@
++import { useState } from "react"
++import { Band } from "../components/Band"
++import { cx, fmtDate, mwk } from "../lib/cx"
++import { Button, Skeleton, StateBlock, Tag, Input, useAsync } from "../ui/primitives"
++import { Icon } from "../ui/icons"
++import { OrderStage, QuoteStage, orderNext, quoteNext } from "../components/journey"
++import { totals } from "../components/summary"
++import { SKELETONS } from "../data/config"
++import { api } from "../data/api"
++import { openModal, usePreview, useSession } from "../app/store"
++import { go, useRoute } from "../app/router"
++import type { Order, Quote } from "../data/contract"
++
++const QFILTERS = [["all", "All"], ["mine", "Your turn"], ["wait", "Waiting"], ["done", "Accepted"]] as const
++const OFILTERS = [["all", "All"], ["mine", "Your turn"], ["active", "In progress"], ["done", "Finished"]] as const
++const quoteTotal = (q: Quote) => q.lines.length ? mwk(totals(q.lines, q.transport ?? 0).total) : "Price to come"
++const orderTotal = (o: Order) => mwk(totals(o.lines, o.transport ?? 0).total)
++
++export default function MyJobs() {
++  const r = useRoute(); const isQuotes = r.segs[0] !== "my-orders"; const { signedIn } = useSession(); const pv = usePreview()
++  const [f, setF] = useState("all"); const [q, setQ] = useState("")
++  const quotes = useAsync(() => (signedIn && isQuotes ? api.quotes() : Promise.resolve([] as Quote[])), [signedIn, isQuotes, pv.pageState])
++  const orders = useAsync(() => (signedIn && !isQuotes ? api.orders() : Promise.resolve([] as Order[])), [signedIn, isQuotes, pv.pageState])
++  const cur = isQuotes ? quotes : orders
++  const title = isQuotes ? "My quotes" : "My orders"
++  const Shell = ({ children }: { children: React.ReactNode }) => (
++    <main id="main" className="pb-10 pt-6">
++      <Band kind="grid" tone={isQuotes ? "sky" : "sage"} cover={90} side="left" className="py-10"><div className="wrap">
++        <p className="eyebrow mb-2">{isQuotes ? "Step 1 to 4: request, wait, read, accept" : "Step 5 to 8: artwork, printing, ready, collected"}</p>
++        <h1 id="hero-title" tabIndex={-1} className="display">{title}</h1>
++        <p className="mt-4 max-w-[560px] text-[16px] text-muted-foreground">{isQuotes ? "Every request you sent, with where it is now and what to do next." : "An order starts after you accept a quote and your 50% is approved. Each one comes from a quote."}</p>
++        <div className="mt-6 flex flex-wrap items-center gap-3" role="tablist" aria-label="Quotes or orders">
++          <a role="tab" aria-selected={isQuotes} href="#/my-quotes" className={cx("hit inline-flex h-9 items-center rounded-ctl border px-4 text-[14px] font-semibold", isQuotes ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>My quotes</a>
++          <a role="tab" aria-selected={!isQuotes} href="#/my-orders" className={cx("hit inline-flex h-9 items-center rounded-ctl border px-4 text-[14px] font-semibold", !isQuotes ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>My orders</a>
++          <a href="#/how-to-order" className="ml-auto inline-flex items-center gap-2 text-[14px] font-semibold text-accent underline underline-offset-4"><Icon name="help" size={16} />What do the steps mean?</a>
++        </div>
++      </div></Band>
++      <div className="wrap mt-8">{children}</div>
++    </main>
++  )
++  if (!signedIn) return <Shell><StateBlock kind="info" title={`Sign in to see ${title.toLowerCase()}`} action={<Button onClick={() => openModal("auth", { returnTo: location.hash.slice(1) })}>Register or sign in</Button>}>These pages are private. Sign in with the account you used to ask for a quote.</StateBlock></Shell>
++  if (cur.status === "loading") return <Shell><Skeleton layout={SKELETONS.quote} label={`Loading ${title.toLowerCase()}`} /></Shell>
++  if (cur.status === "error") return <Shell><StateBlock kind="error" title={`We could not load ${title.toLowerCase()}`} action={<Button variant="secondary" icon="refresh" onClick={cur.retry}>Try again</Button>}>{cur.error}</StateBlock></Shell>
++
++  const list: any[] = ((isQuotes ? quotes.data : orders.data) as any[]) ?? []
++  const info = (it: any) => (isQuotes ? quoteNext(it) : orderNext(it))
++  const bucket = (it: any) => {
++    if (f === "mine") return info(it).mine
++    if (isQuotes) return f === "wait" ? ["Waiting for quote", "Sent", "Checking"].includes(it.tag) : f === "done" ? it.tag === "Accepted" : true
++    return f === "active" ? ["Artwork review", "In production", "Ready", "Awaiting payment", "Quote sent"].includes(it.status) : f === "done" ? ["Completed", "Cancelled"].includes(it.status) : true
++  }
++  const label = (it: any) => (isQuotes ? it.ref + " " + it.requestSummary.join(" ") : it.number + " " + it.lines.map((l: any) => l.product).join(" ")).toLowerCase()
++  const shown = list.filter((it) => bucket(it) && label(it).includes(q.trim().toLowerCase()))
++  const mineCount = list.filter((it) => info(it).mine).length
++  const filters = isQuotes ? QFILTERS : OFILTERS
++
++  return (
++    <Shell>
++      {list.length === 0 ? (
++        <StateBlock kind="empty" title={isQuotes ? "You have not asked for a quote yet" : "You have no orders yet"} action={<Button iconRight="arrowRight" onClick={() => go("/get-a-quote")}>Get a quote</Button>}>{isQuotes ? "Pick a product and tell us what you need. It takes about 5 minutes." : "An order appears here after you accept a quote and your 50% deposit is approved."}</StateBlock>
++      ) : (
++        <>
++          {mineCount > 0 && <div role="status" className="mb-6 flex items-start gap-3 border border-accent bg-card p-4 text-[14px]"><Icon name="info" size={18} className="mt-0.5 shrink-0 text-accent" /><p><strong>{mineCount} {mineCount === 1 ? "item needs" : "items need"} you.</strong> They are marked Your turn. Everything else is with us.</p></div>}
++          <div className="mb-5 grid gap-4 lg:grid-cols-12 lg:items-end">
++            <div role="group" aria-label="Filter" className="flex flex-wrap gap-2 lg:col-span-7">{filters.map(([id, l]) => <button key={id} type="button" aria-pressed={f === id} onClick={() => setF(id)} className={cx("hit relative inline-flex h-9 items-center rounded-ctl border px-4 text-[14px] font-semibold", f === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground/60")}>{l}</button>)}</div>
++            <div className="lg:col-span-5"><Input label="Search" type="search" placeholder={isQuotes ? "Try a number or a product" : "Try an order number"} value={q} onChange={(e) => setQ(e.target.value)} /></div>
++          </div>
++          <p className="sr-only" role="status" aria-live="polite">{shown.length} shown</p>
++          {shown.length === 0 ? <StateBlock kind="empty" title="Nothing matches that" action={<Button variant="secondary" onClick={() => { setF("all"); setQ("") }}>Clear filters</Button>}>Try another word, or choose All.</StateBlock> : (
++            <ul className="border-y border-border">
++              {shown.map((it, i) => {
++                const n = info(it); const href = isQuotes ? `#/quote/${it.id}` : `#/order/${it.id}`
++                return (
++                  <li key={it.id} className={cx(i > 0 && "border-t border-border")}>
++                    <a href={href} className="group grid gap-3 py-5 hover:bg-black/[.03] sm:grid-cols-12 sm:items-center sm:gap-4 sm:px-3">
++                      <div className="min-w-0 sm:col-span-4">
++                        <p className="flex flex-wrap items-center gap-2"><span className="t-card mono">{isQuotes ? it.ref : "Order " + it.number}</span>{n.mine && <Tag size="S" tone="solid">Your turn</Tag>}</p>
++                        <p className="mt-1 truncate text-[14px] text-muted-foreground">{isQuotes ? it.requestSummary.join(", ") : it.lines.map((l: any) => `${l.product} x ${l.qty}`).join(", ")}</p>
++                        <p className="mt-0.5 text-[12px] text-muted-foreground">{isQuotes ? "Sent " : "Started "}{fmtDate(isQuotes ? it.createdAt : it.createdAt)}{!isQuotes && it.status !== "Completed" && it.status !== "Cancelled" ? ` · Finish ${fmtDate(it.estFinish)}` : ""}</p>
++                      </div>
++                      <div className="sm:col-span-4">{isQuotes ? <QuoteStage tag={it.tag} /> : <OrderStage status={it.status} />}<p className="mt-2 text-[14px]">{n.text}</p></div>
++                      <div className="flex items-center justify-between gap-3 sm:col-span-4 sm:justify-end">
++                        <div className="text-right"><Tag size="S" tone={it.tag === "Expired" || it.status === "Cancelled" ? "danger" : it.tag === "Accepted" || it.status === "Completed" ? "solid" : "outline"}>{isQuotes ? it.tag : it.status === "Ready" ? "Ready: not collected" : it.status}</Tag><p className="mt-1.5 text-[14px] font-semibold tabular-nums">{isQuotes ? quoteTotal(it) : orderTotal(it)}</p></div>
++                        <Icon name="chevRight" size={18} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
++                      </div>
++                    </a>
++                  </li>
++                )
++              })}
++            </ul>
++          )}
++          <p className="mt-6 text-[12px] text-muted-foreground">Sample figures. Orders and quotes shown here are made-up examples for design review.</p>
++        </>
++      )}
++    </Shell>
++  )
++}
+diff --git a/src/pages/admin/AdminShell.tsx b/src/pages/admin/AdminShell.tsx
+new file mode 100644
+index 0000000..18c77b5
+--- /dev/null
++++ b/src/pages/admin/AdminShell.tsx
+@@ -0,0 +1,43 @@
++import { useState, type ReactNode } from "react"
++import { cx } from "../../lib/cx"
++import { Button, Input, Select, StateBlock, Tag } from "../../ui/primitives"
++import { Icon } from "../../ui/icons"
++import { session, useSession } from "../../app/store"
++import { useRoute } from "../../app/router"
++
++/** Staff frame: header, sign-in gate and a short menu. Sample sign-in only: the real one is secure (SRS FR-85). */
++export function AdminShell({ children, counts }: { children: ReactNode; counts?: { inbox: number } }) {
++  const { staff } = useSession(); const r = useRoute(); const [who, setWho] = useState("Prince"); const [pw, setPw] = useState("")
++  const link = (href: string, label: string, on: boolean, n?: number) => <a href={href} aria-current={on ? "page" : undefined} className={cx("hit relative inline-flex h-9 items-center gap-2 rounded-ctl border px-4 text-[14px] font-semibold", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground/60")}>{label}{!!n && <span className={cx("grid h-5 min-w-5 place-items-center rounded-ctl px-1 text-[11px]", on ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground")}>{n}</span>}</a>
++  return (
++    <>
++      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur no-print">
++        <div className="wrap flex h-14 items-center gap-4 md:h-16">
++          <a href="#/admin" className="flex shrink-0 items-center gap-2" aria-label="T-Tech staff area, dashboard">
++            <span aria-hidden="true" className="relative inline-block size-6 border border-foreground"><span className="absolute inset-[5px] bg-primary" /></span>
++            <span className="display !text-[20px] !leading-none">T-Tech</span><Tag size="S" tone="soft">Staff</Tag>
++          </a>
++          {staff && <nav aria-label="Staff" className="ml-4 hidden items-center gap-2 sm:flex">{link("#/admin", "Dashboard", r.path === "/admin")}{link("#/admin/inbox", "Inbox", r.path.startsWith("/admin/inbox"), counts?.inbox)}</nav>}
++          <div className="ml-auto flex items-center gap-3 text-[14px]">
++            {staff && <span className="hidden items-center gap-2 sm:flex"><Icon name="user" size={16} />Signed in as <strong>{staff}</strong></span>}
++            <a href="#/" className="font-semibold text-accent underline underline-offset-4">View the website</a>
++            {staff && <Button size="S" variant="secondary" onClick={() => session.set({ staff: "" })}>Sign out</Button>}
++          </div>
++        </div>
++        {staff && <nav aria-label="Staff (phone)" className="wrap flex items-center gap-2 pb-3 sm:hidden">{link("#/admin", "Dashboard", r.path === "/admin")}{link("#/admin/inbox", "Inbox", r.path.startsWith("/admin/inbox"), counts?.inbox)}</nav>}
++      </header>
++      {!staff ? (
++        <main id="main" className="wrap py-14"><div className="mx-auto max-w-[440px]">
++          <p className="eyebrow mb-2">Staff area</p><h1 id="hero-title" tabIndex={-1} className="display mb-6">Staff sign-in</h1>
++          <div className="space-y-5 border border-border bg-card p-6">
++            <Select label="Who is signing in?" value={who} onChange={(e) => setWho(e.target.value)}><option>Prince</option><option>Galf</option></Select>
++            <Input label="Password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} hint="Sample sign-in: any password works." />
++            <Button full iconRight="arrowRight" onClick={() => session.set({ staff: who })}>Sign in</Button>
++          </div>
++          <div className="mt-5"><StateBlock kind="info" title="Only Prince and Galf">Only Prince and Galf can open this area. The real website uses a secure sign-in.</StateBlock></div>
++        </div></main>
++      ) : <main id="main" className="wrap pb-14 pt-8">{children}</main>}
++    </>
++  )
++}
++export const useStaff = () => useSession().staff || "Staff"
+diff --git a/src/pages/admin/Dashboard.tsx b/src/pages/admin/Dashboard.tsx
+new file mode 100644
+index 0000000..e5595df
+--- /dev/null
++++ b/src/pages/admin/Dashboard.tsx
+@@ -0,0 +1,93 @@
++import { useState } from "react"
++import { cx, fmtDate, mwk } from "../../lib/cx"
++import { Button, Skeleton, StateBlock, Tag, SectionTitle, useAsync } from "../../ui/primitives"
++import { Icon } from "../../ui/icons"
++import { AdminShell } from "./AdminShell"
++import { SKELETONS } from "../../data/config"
++import { api } from "../../data/api"
++import { usePreview, useSession } from "../../app/store"
++import { go } from "../../app/router"
++import type { AdminData } from "../../data/contract"
++
++const compact = (n: number) => (n >= 1_000_000 ? (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1000 ? Math.round(n / 1000) + "K" : String(n))
++const pending = (d: AdminData) => ({
++  req: d.requests.filter((r) => r.state !== "revive").length, rev: d.revives.filter((r) => r.state === "checking").length, msg: d.messages.filter((m) => !m.replied).length,
++  pay: d.payments.filter((p) => p.state === "pending").length, art: d.artwork.filter((a) => a.state === "in review").length, prod: d.jobs.filter((j) => j.status === "In production").length,
++})
++const go2 = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
++
++export default function Dashboard() {
++  const pv = usePreview(); const { staff } = useSession(); const q = useAsync(() => (staff ? api.admin() : Promise.resolve(null as AdminData | null)), [staff, pv.pageState])
++  const [period, setPeriod] = useState<"day" | "week" | "month">("week")
++  const d = q.data as AdminData | null | undefined; const c = d ? pending(d) : null
++  return (
++    <AdminShell counts={c ? { inbox: c.rev + c.msg + c.pay + c.art } : undefined}>
++      <p className="eyebrow mb-2">Staff area · sample data</p>
++      <h1 id="hero-title" tabIndex={-1} className="display">Dashboard</h1>
++      <p className="mt-3 max-w-[620px] text-[16px] text-muted-foreground">What needs you now, what is being printed, and how the shop is doing.</p>
++      {q.status === "loading" ? <div className="mt-8"><Skeleton layout={SKELETONS.order} label="Loading the dashboard" /></div>
++        : q.status === "error" ? <div className="mt-8"><StateBlock kind="error" title="We could not load the dashboard" action={<Button variant="secondary" icon="refresh" onClick={q.retry}>Try again</Button>}>{q.error}</StateBlock></div>
++        : !d || !c ? null : (
++        <>
++          <section aria-label="Needs you now" className="mt-8">
++            <SectionTitle>Needs you now</SectionTitle>
++            <ul className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
++              {([["New quote requests", c.req, "doc", () => go2("requests")], ["Revive requests", c.rev, "refresh", () => go("/admin/inbox?tab=revive")], ["Messages to answer", c.msg, "chat", () => go("/admin/inbox?tab=messages")], ["Payments to approve", c.pay, "receipt", () => go("/admin/inbox?tab=payments")], ["Artwork to review", c.art, "image", () => go("/admin/inbox?tab=artwork")], ["Jobs in production", c.prod, "box", () => go2("production")]] as const).map(([l, n, ic, fn]) => (
++                <li key={l}><button type="button" onClick={fn} className="hit lift flex h-full w-full flex-col items-start gap-3 border border-border bg-card p-4 text-left hover:border-foreground/60"><Icon name={ic as any} size={20} className="text-muted-foreground" /><span className="display !text-[34px] !leading-none tabular-nums">{n}</span><span className="text-[13px] font-semibold">{l}</span></button></li>
++              ))}
++            </ul>
++          </section>
++
++          <section id="requests" aria-label="Quote requests" className="mt-12 scroll-mt-24">
++            <SectionTitle>Quote requests</SectionTitle><p className="mb-3 mt-1 text-[14px] text-muted-foreground">Open one to write the quote. Oldest first, so nobody waits too long.</p>
++            <div className="overflow-x-auto border border-border bg-card"><table className="w-full min-w-[700px] text-left text-[14px]">
++              <thead><tr className="border-b border-border text-[12px] text-muted-foreground"><th scope="col" className="px-4 py-3 font-semibold">Request</th><th scope="col" className="px-4 py-3 font-semibold">Customer</th><th scope="col" className="px-4 py-3 font-semibold">Items</th><th scope="col" className="px-4 py-3 font-semibold">Received</th><th scope="col" className="px-4 py-3 font-semibold">State</th><th scope="col" className="px-4 py-3"><span className="sr-only">Open</span></th></tr></thead>
++              <tbody>{[...d.requests].sort((a, b) => +new Date(a.receivedAt) - +new Date(b.receivedAt)).map((r, n) => (
++                <tr key={r.id} className={cx(n > 0 && "border-t border-border")}>
++                  <td className="px-4 py-3 font-semibold mono">{r.ref}</td><td className="px-4 py-3">{r.customer.name}{r.callMe && <Tag size="S" tone="solid" className="ml-2" icon="phone">Call me</Tag>}</td>
++                  <td className="px-4 py-3 text-muted-foreground">{r.items.map((i) => `${i.name} x ${i.qty}`).join(", ")}</td><td className="px-4 py-3 text-muted-foreground">{fmtDate(r.receivedAt, true)}</td>
++                  <td className="px-4 py-3"><Tag size="S" tone={r.state === "new" ? "solid" : "outline"}>{r.state === "new" ? "New" : "Waiting for quote"}</Tag></td>
++                  <td className="px-4 py-3 text-right"><Button size="S" variant="secondary" iconRight="arrowRight" onClick={() => go("/admin/quote/" + r.id)}>Write quote</Button></td>
++                </tr>))}</tbody>
++            </table></div>
++          </section>
++
++          <section id="production" aria-label="Jobs in production" className="mt-12 scroll-mt-24">
++            <SectionTitle>Jobs in progress</SectionTitle>
++            <div className="mt-3 overflow-x-auto border border-border bg-card"><table className="w-full min-w-[700px] text-left text-[14px]">
++              <thead><tr className="border-b border-border text-[12px] text-muted-foreground"><th scope="col" className="px-4 py-3 font-semibold">Order</th><th scope="col" className="px-4 py-3 font-semibold">Customer</th><th scope="col" className="px-4 py-3 font-semibold">What</th><th scope="col" className="px-4 py-3 font-semibold">Status</th><th scope="col" className="px-4 py-3 font-semibold">Payment</th><th scope="col" className="px-4 py-3 font-semibold">Finish</th></tr></thead>
++              <tbody>{d.jobs.map((j, n) => (
++                <tr key={j.id} className={cx(n > 0 && "border-t border-border")}>
++                  <td className="px-4 py-3 font-semibold mono"><a className="underline underline-offset-4" href={"#" + j.orderPath}>{j.number}</a></td><td className="px-4 py-3">{j.customer}</td><td className="px-4 py-3 text-muted-foreground">{j.summary}</td>
++                  <td className="px-4 py-3"><Tag size="S">{j.status}</Tag></td><td className="px-4 py-3"><Tag size="S" tone={j.payment === "paid" ? "solid" : "soft"}>{j.payment === "paid" ? "Paid" : "Partly paid"}</Tag>{j.status === "Ready" && j.payment !== "paid" && <span className="ml-2 text-[12px] text-destructive">Cannot collect yet</span>}</td>
++                  <td className="px-4 py-3 text-muted-foreground">{fmtDate(j.estFinish)}</td>
++                </tr>))}</tbody>
++            </table></div>
++          </section>
++
++          <section aria-label="Reports" className="mt-12">
++            <div className="flex flex-wrap items-end justify-between gap-3"><SectionTitle>Reports</SectionTitle>
++              <div role="group" aria-label="Sales period" className="flex gap-2">{(["day", "week", "month"] as const).map((p) => <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} className={cx("hit relative inline-flex h-9 items-center rounded-ctl border px-4 text-[14px] font-semibold", period === p ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{p === "day" ? "Daily" : p === "week" ? "Weekly" : "Monthly"}</button>)}</div></div>
++            <div className="mt-4 grid gap-6 lg:grid-cols-12">
++              <div className="border border-border bg-card p-5 lg:col-span-8">
++                {(() => { const rows = d.sales[period]; const max = Math.max(...rows.map((r) => r.mwk), 1); const total = rows.reduce((s, r) => s + r.mwk, 0); return (<>
++                  <p className="flex items-baseline justify-between"><span className="t-card">Sales totals</span><span className="text-[14px]"><span className="text-muted-foreground">Total shown: </span><strong className="tabular-nums">{mwk(total)}</strong></span></p>
++                  <ul className="mt-5 flex h-[180px] items-end gap-3" aria-label="Sales bars">{rows.map((r) => <li key={r.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><span className="text-[11px] tabular-nums text-muted-foreground">{compact(r.mwk)}</span><span className="w-full bg-primary" style={{ height: `${Math.max(2, (r.mwk / max) * 100)}%` }} role="img" aria-label={`${r.label}: ${mwk(r.mwk)}`} /><span className="text-[12px] font-semibold">{r.label}</span></li>)}</ul></>) })()}
++              </div>
++              <div className="border border-border bg-card p-5 lg:col-span-4">
++                <p className="t-card">Orders</p>
++                <dl className="mt-4 grid grid-cols-2 gap-4">{([["Received", d.orders.received], ["Completed", d.orders.completed], ["Pending", d.orders.pending], ["Cancelled", d.orders.cancelled]] as const).map(([k, v]) => <div key={k}><dt className="text-[12px] text-muted-foreground">{k}</dt><dd className="display !text-[30px] !leading-tight tabular-nums">{v}</dd></div>)}</dl>
++                <p className="mt-4 border-t border-border pt-3 text-[12px] text-muted-foreground">Sample figures. More reports come after launch.</p>
++              </div>
++            </div>
++          </section>
++
++          <section aria-label="Recent activity" className="mt-12">
++            <SectionTitle>Recent activity</SectionTitle><p className="mb-3 mt-1 text-[14px] text-muted-foreground">Every approval and change is recorded with who did it and when.</p>
++            <ul className="border-y border-border">{d.activity.map((a, n) => <li key={n} className={cx("flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3 text-[14px]", n > 0 && "border-t border-border")}><span className="w-[150px] shrink-0 text-[12px] text-muted-foreground">{fmtDate(a.at, true)}</span><strong className="w-[60px] shrink-0">{a.who}</strong><span>{a.what}</span></li>)}</ul>
++          </section>
++        </>
++      )}
++    </AdminShell>
++  )
++}
+diff --git a/src/pages/admin/Inbox.tsx b/src/pages/admin/Inbox.tsx
+new file mode 100644
+index 0000000..395c1b3
+--- /dev/null
++++ b/src/pages/admin/Inbox.tsx
+@@ -0,0 +1,139 @@
++import { useRef, useState, type ReactNode } from "react"
++import { cx, fmtBytes, fmtDate, mwk } from "../../lib/cx"
++import { Button, Input, Skeleton, StateBlock, Tag, Textarea, Visual, useAsync } from "../../ui/primitives"
++import { Icon } from "../../ui/icons"
++import { AdminShell, useStaff } from "./AdminShell"
++import { SKELETONS } from "../../data/config"
++import { api } from "../../data/api"
++import { usePreview, useSession } from "../../app/store"
++import { go, useRoute } from "../../app/router"
++import type { AdminArtwork, AdminData, AdminMessage, AdminPayment, AdminRevive } from "../../data/contract"
++
++type Tab = "payments" | "messages" | "revive" | "artwork"
++const METHOD = { cash: "Cash", bank: "Bank transfer", mobile: "Mobile money" } as const
++const stamp = (who: string, what: string) => `${who} ${what} on ${fmtDate(new Date(), true)}`
++
++/** Two-pane list: items on the left, the open one on the right. On a phone the open one shows below the list. */
++function Panes<T extends { id: string }>({ items, sel, setSel, row, children, empty }: { items: T[]; sel: string; setSel: (id: string) => void; row: (t: T) => ReactNode; children: ReactNode; empty: ReactNode }) {
++  if (items.length === 0) return <>{empty}</>
++  return (
++    <div className="grid gap-6 lg:grid-cols-12">
++      <ul className="border-y border-border lg:col-span-5">{items.map((t, n) => <li key={t.id} className={cx(n > 0 && "border-t border-border")}><button type="button" aria-current={sel === t.id ? "true" : undefined} onClick={() => setSel(t.id)} className={cx("hit relative block w-full px-3 py-4 text-left transition-colors", sel === t.id ? "bg-card" : "hover:bg-black/[.03]")}>{row(t)}</button></li>)}</ul>
++      <section aria-live="polite" className="min-w-0 lg:col-span-7">{children}</section>
++    </div>
++  )
++}
++const Log = ({ lines }: { lines: string[] }) => lines.length ? <div className="mt-5 border-t border-border pt-4"><p className="mb-2 text-[12px] font-semibold text-muted-foreground">Recorded</p><ul className="space-y-1 text-[13px]">{lines.map((l, i) => <li key={i} className="flex gap-2"><Icon name="check" size={14} className="mt-0.5 shrink-0" />{l}</li>)}</ul></div> : null
++
++function Payments({ init }: { init: AdminPayment[] }) {
++  const staff = useStaff(); const [list, setList] = useState(init); const [sel, setSel] = useState(init[0]?.id ?? ""); const [why, setWhy] = useState(""); const [busy, setBusy] = useState(""); const file = useRef<HTMLInputElement>(null)
++  const p = list.find((x) => x.id === sel) ?? list[0]; const patch = (fn: (p: AdminPayment) => AdminPayment) => setList((l) => l.map((x) => (x.id === p.id ? fn(x) : x)))
++  const run = async (k: string, fn: () => void) => { setBusy(k); await api.staffAction(); fn(); setBusy("") }
++  const needsProof = p && p.method !== "cash" && !p.hasProof
++  return (
++    <Panes items={list} sel={p?.id ?? ""} setSel={(id) => { setSel(id); setWhy("") }} empty={<StateBlock kind="empty" title="No payments waiting">Nothing to approve right now.</StateBlock>}
++      row={(t) => <><span className="flex items-center justify-between gap-3"><span className="t-card mono">{t.ref}</span><Tag size="S" tone={t.state === "pending" ? "solid" : t.state === "approved" ? "outline" : "danger"}>{t.state === "pending" ? "To approve" : t.state === "approved" ? "Approved" : "Rejected"}</Tag></span><span className="mt-1 block text-[14px]">{t.customer} · {t.kind === "deposit" ? "50% deposit" : "Other 50%"}</span><span className="block text-[12px] text-muted-foreground">{mwk(t.amount)} · {METHOD[t.method]} · {fmtDate(t.submittedAt, true)}</span></>}>
++      {p && <div className="border border-border bg-card p-6 text-[14px]">
++        <div className="flex flex-wrap items-center gap-3"><h2 className="t-section">{p.ref}: {p.kind === "deposit" ? "50% deposit" : "the other 50%"}</h2><Tag size="S" tone="soft">{METHOD[p.method]}</Tag></div>
++        <dl className="mt-4 grid grid-cols-3 gap-4"><div><dt className="text-[12px] text-muted-foreground">Customer</dt><dd className="font-semibold">{p.customer}</dd></div><div><dt className="text-[12px] text-muted-foreground">Amount</dt><dd className="font-semibold tabular-nums">{mwk(p.amount)}</dd></div><div><dt className="text-[12px] text-muted-foreground">Sent</dt><dd className="font-semibold">{fmtDate(p.submittedAt, true)}</dd></div></dl>
++        <div className="mt-5 border-t border-border pt-4">
++          {p.method === "cash" ? <p className="flex gap-2"><Icon name="info" size={16} className="mt-0.5 shrink-0" />Cash: you approve it after taking the money. No picture is needed.</p>
++            : p.hasProof ? <div className="flex items-center gap-3 border border-border bg-muted p-3"><div className="size-20 shrink-0 border border-border"><Visual glyph="receipt" label={false} alt="Proof of payment, sample picture" crop={false} /></div><div><p className="font-semibold">Proof of payment attached</p><p className="text-[12px] text-muted-foreground">Check the amount, the reference ({p.ref}) and the date before you approve.</p></div></div>
++            : <div role="alert" className="border border-destructive/60 p-3"><p className="flex items-center gap-2 font-semibold text-destructive"><Icon name="warn" size={16} />No picture of the proof yet</p><p className="mt-1 text-muted-foreground">Many customers do not come back to upload the second payment. You can upload it for them. The website records that you did.</p>
++              <input ref={file} type="file" accept="image/*,.pdf" className="sr-only" aria-label="Choose the proof picture" onChange={(e) => { if (e.target.files?.[0]) patch((x) => ({ ...x, hasProof: true, log: [...x.log, stamp(staff, `uploaded the proof for ${x.customer} on their behalf`)] })) }} />
++              <Button className="mt-3" size="M" variant="secondary" icon="upload" onClick={() => file.current?.click()}>Upload proof for the customer</Button></div>}
++        </div>
++        {p.state === "pending" ? <div className="mt-5 space-y-4 border-t border-border pt-4">
++          <div className="flex flex-wrap gap-3"><Button icon="check" loading={busy === "ok"} disabled={!!needsProof} onClick={() => run("ok", () => patch((x) => ({ ...x, state: "approved", log: [...x.log, stamp(staff, `approved the ${x.kind === "deposit" ? "deposit" : "second payment"}`)] })))}>Approve payment</Button></div>
++          {needsProof && <p className="text-[12px] text-muted-foreground">Bank and mobile money need a picture before you can approve.</p>}
++          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><Input label="Reason, if you reject it" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="For example: the amount is too low" /><Button variant="danger" disabled={why.trim().length < 3} loading={busy === "no"} onClick={() => run("no", () => patch((x) => ({ ...x, state: "rejected", log: [...x.log, stamp(staff, `rejected it: ${why.trim()}`)] })))}>Reject</Button></div>
++        </div> : <p className="mt-5 flex gap-2 border-t border-border pt-4 font-semibold"><Icon name={p.state === "approved" ? "check" : "x"} size={16} className="mt-0.5" />{p.state === "approved" ? (p.kind === "deposit" ? "Approved. The order is created and work can start." : "Approved. If this makes the order paid in full, the customer can collect.") : "Rejected. The customer is told why and can send a new proof."}</p>}
++        <Log lines={p.log} />
++      </div>}
++    </Panes>
++  )
++}
++
++function Messages({ init }: { init: AdminMessage[] }) {
++  const staff = useStaff(); const [list, setList] = useState(init); const [sel, setSel] = useState(init[0]?.id ?? ""); const [text, setText] = useState(""); const [busy, setBusy] = useState(false)
++  const m = list.find((x) => x.id === sel) ?? list[0]
++  const send = async () => { setBusy(true); await api.staffAction(); setList((l) => l.map((x) => (x.id === m.id ? { ...x, replied: true, thread: [...x.thread, { from: "staff", at: new Date().toISOString(), text: text.trim() }] } : x))); setText(""); setBusy(false) }
++  return (
++    <Panes items={list} sel={m?.id ?? ""} setSel={setSel} empty={<StateBlock kind="empty" title="No messages">Customers use Something is wrong or needs changing. Messages appear here.</StateBlock>}
++      row={(t) => <><span className="flex items-center justify-between gap-3"><span className="t-card">{t.customer}</span><Tag size="S" tone={t.replied ? "outline" : "solid"}>{t.replied ? "Answered" : "To answer"}</Tag></span><span className="mt-1 block text-[14px]">{t.topic} · {t.refLabel}</span><span className="block truncate text-[12px] text-muted-foreground">{t.thread[t.thread.length - 1].text}</span></>}>
++      {m && <div className="border border-border bg-card p-6 text-[14px]">
++        <div className="flex flex-wrap items-center gap-3"><h2 className="t-section">{m.topic}</h2><Tag size="S" tone="soft">{m.refLabel}</Tag>{m.voice && <Tag size="S" icon="mic">Voice note</Tag>}</div>
++        <p className="mt-1 text-[12px] text-muted-foreground">From {m.customer} · <a className="underline underline-offset-4" href={"#" + m.refPath}>Open it as the customer sees it</a></p>
++        <ul className="mt-4 space-y-3">{m.thread.map((t, i) => <li key={i} className={cx("max-w-[520px] border p-3.5", t.from === "staff" ? "ml-auto border-border bg-muted" : "border-border bg-card")}><p className="mb-1 text-[12px] text-muted-foreground"><strong className="text-foreground">{t.from === "staff" ? "T-Tech staff" : m.customer}</strong> · {fmtDate(t.at, true)}</p><p>{t.text}</p></li>)}</ul>
++        <div className="mt-5 border-t border-border pt-4">
++          <Textarea label="Your reply" value={text} onChange={(e) => setText(e.target.value)} rows={3} hint="The customer is told by email and WhatsApp, and the reply shows under their quote or order." />
++          <div className="mt-3 flex flex-wrap items-center gap-3"><Button iconRight="arrowRight" loading={busy} disabled={text.trim().length < 2} onClick={send}>Send reply</Button><p className="text-[12px] text-muted-foreground">If this changes the price, write a new quote instead. You are replying as {staff}.</p></div>
++        </div>
++      </div>}
++    </Panes>
++  )
++}
++
++function Revives({ init }: { init: AdminRevive[] }) {
++  const staff = useStaff(); const [list, setList] = useState(init); const [sel, setSel] = useState(init[0]?.id ?? ""); const [busy, setBusy] = useState(""); const [log, setLog] = useState<Record<string, string>>({})
++  const r = list.find((x) => x.id === sel) ?? list[0]
++  const act = async (state: AdminRevive["state"], what: string) => { setBusy(state); await api.staffAction(); setList((l) => l.map((x) => (x.id === r.id ? { ...x, state } : x))); setLog((o) => ({ ...o, [r.id]: stamp(staff, what) })); setBusy("") }
++  return (
++    <Panes items={list} sel={r?.id ?? ""} setSel={setSel} empty={<StateBlock kind="empty" title="No revive requests">When a customer presses Revive on an expired quote, it appears here.</StateBlock>}
++      row={(t) => <><span className="flex items-center justify-between gap-3"><span className="t-card mono">{t.quoteRef}</span><Tag size="S" tone={t.state === "checking" ? "solid" : "outline"}>{t.state === "checking" ? "Check price" : t.state === "reactivated" ? "Active again" : "Updating"}</Tag></span><span className="mt-1 block text-[14px]">{t.customer} · {mwk(t.total)}</span><span className="block text-[12px] text-muted-foreground">Expired {fmtDate(t.expiredAt)} · asked {fmtDate(t.requestedAt, true)}</span></>}>
++      {r && <div className="border border-border bg-card p-6 text-[14px]">
++        <div className="flex flex-wrap items-center gap-3"><h2 className="t-section">Revive {r.quoteRef}</h2><Tag size="S" tone="soft">Showing Checking to the customer</Tag></div>
++        <p className="mt-3 text-muted-foreground">{r.customer} asked to revive an expired quote of <strong className="text-foreground">{mwk(r.total)}</strong>. It cannot be accepted until you decide. Check the price with Galf if materials or costs changed.</p>
++        <p className="mt-2 text-[12px]"><a className="underline underline-offset-4" href={"#" + r.quotePath}>Open the old quote</a></p>
++        {r.state === "checking" ? <div className="mt-5 flex flex-wrap gap-3 border-t border-border pt-4"><Button icon="check" loading={busy === "reactivated"} onClick={() => act("reactivated", `made ${r.quoteRef} active again for 14 days (price unchanged)`)}>Price is right: make it active</Button><Button variant="secondary" loading={busy === "updating"} onClick={() => act("updating", `chose to write an updated quote for ${r.quoteRef}`)}>Price changed: write an updated quote</Button></div>
++          : <div className="mt-5 border-t border-border pt-4"><p className="flex gap-2 font-semibold"><Icon name="check" size={16} className="mt-0.5" />{r.state === "reactivated" ? "Active again. The customer has a new 14 days and is told by email and WhatsApp." : "Updated quote started. The customer keeps seeing Checking until you send it."}</p>{r.state === "updating" && <Button className="mt-3" size="M" iconRight="arrowRight" onClick={() => go("/admin/quote/r-2003")}>Open the quote workbench (sample)</Button>}</div>}
++        <Log lines={log[r.id] ? [log[r.id]] : []} />
++      </div>}
++    </Panes>
++  )
++}
++
++function Artwork({ init }: { init: AdminArtwork[] }) {
++  const staff = useStaff(); const [list, setList] = useState(init); const [sel, setSel] = useState(init[0]?.id ?? ""); const [note, setNote] = useState(""); const [busy, setBusy] = useState(""); const [log, setLog] = useState<Record<string, string>>({})
++  const a = list.find((x) => x.id === sel) ?? list[0]
++  const act = async (state: AdminArtwork["state"], what: string, n?: string) => { setBusy(state); await api.staffAction(); setList((l) => l.map((x) => (x.id === a.id ? { ...x, state, note: n ?? x.note } : x))); setLog((o) => ({ ...o, [a.id]: stamp(staff, what) })); setBusy(""); setNote("") }
++  const TAG = { approved: "Approved", "needs correction": "Needs a better file", rejected: "Rejected", "in review": "To review" } as const
++  return (
++    <Panes items={list} sel={a?.id ?? ""} setSel={(id) => { setSel(id); setNote("") }} empty={<StateBlock kind="empty" title="No artwork waiting">New files from customers appear here.</StateBlock>}
++      row={(t) => <><span className="flex items-center justify-between gap-3"><span className="t-card mono">{t.orderNumber}</span><Tag size="S" tone={t.state === "in review" ? "solid" : t.state === "approved" ? "outline" : "danger"}>{TAG[t.state]}</Tag></span><span className="mt-1 block truncate text-[14px]">{t.file}</span><span className="block text-[12px] text-muted-foreground">{t.customer} · {fmtBytes(t.size)} · {fmtDate(t.uploadedAt, true)}</span></>}>
++      {a && <div className="border border-border bg-card p-6 text-[14px]">
++        <div className="flex flex-wrap items-center gap-3"><h2 className="t-section">{a.file}</h2><Tag size="S" tone="soft">{a.orderNumber}</Tag></div>
++        <div className="mt-4 aspect-[16/9] max-w-[520px] border border-border"><Visual glyph="large" label="Artwork preview (sample)" alt="Artwork preview, sample" /></div>
++        <ul className="mt-4 list-disc space-y-1 pl-5 text-muted-foreground"><li>Is it the right size, or the same shape at a bigger size?</li><li>Is it sharp when zoomed in?</li><li>Are words and logos away from the edge?</li></ul>
++        {a.note && <p className="mt-3 text-[13px]"><span className="text-muted-foreground">Earlier note: </span>{a.note}</p>}
++        <p className="mt-2 text-[12px]"><a className="underline underline-offset-4" href={"#" + a.orderPath}>Open the order</a></p>
++        {a.state === "in review" || a.state === "needs correction" ? <div className="mt-5 space-y-4 border-t border-border pt-4">
++          <div className="flex flex-wrap gap-3"><Button icon="check" loading={busy === "approved"} onClick={() => act("approved", `approved the artwork ${a.file}`)}>Approve artwork</Button></div>
++          <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"><Input label="What is wrong with the file?" value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: blurry at this size" /><Button variant="secondary" disabled={note.trim().length < 3} loading={busy === "needs correction"} onClick={() => act("needs correction", `asked the customer for a better file: ${note.trim()}`, note.trim())}>Ask for a better file</Button><Button variant="danger" disabled={note.trim().length < 3} loading={busy === "rejected"} onClick={() => act("rejected", `rejected the artwork: ${note.trim()}`, note.trim())}>Reject</Button></div>
++          <p className="text-[12px] text-muted-foreground">Asking for a better file is free. Call or WhatsApp the customer too.</p>
++        </div> : <p className="mt-5 flex gap-2 border-t border-border pt-4 font-semibold"><Icon name={a.state === "approved" ? "check" : "x"} size={16} className="mt-0.5" />{a.state === "approved" ? "Approved. When the deposit is also approved, the job can go to production." : "Rejected. The customer is told and can upload another file."}</p>}
++        <Log lines={log[a.id] ? [log[a.id]] : []} />
++      </div>}
++    </Panes>
++  )
++}
++
++export default function Inbox() {
++  const r = useRoute(); const pv = usePreview(); const { staff } = useSession(); const tab = (["payments", "messages", "revive", "artwork"].includes(r.query.get("tab") ?? "") ? r.query.get("tab") : "payments") as Tab
++  const q = useAsync(() => (staff ? api.admin() : Promise.resolve(null as AdminData | null)), [staff, pv.pageState]); const d = q.data as AdminData | null | undefined
++  const counts: Record<Tab, number> = d ? { payments: d.payments.filter((p) => p.state === "pending").length, messages: d.messages.filter((m) => !m.replied).length, revive: d.revives.filter((x) => x.state === "checking").length, artwork: d.artwork.filter((a) => a.state === "in review").length } : { payments: 0, messages: 0, revive: 0, artwork: 0 }
++  const TABS: [Tab, string][] = [["payments", "Payments"], ["messages", "Messages"], ["revive", "Revive requests"], ["artwork", "Artwork"]]
++  return (
++    <AdminShell counts={d ? { inbox: counts.payments + counts.messages + counts.revive + counts.artwork } : undefined}>
++      <p className="eyebrow mb-2">Staff area · sample data</p>
++      <h1 id="hero-title" tabIndex={-1} className="display">Inbox</h1>
++      <p className="mt-3 max-w-[620px] text-[16px] text-muted-foreground">Payments to approve, customer messages, revive requests and artwork to check. Every action is recorded with your name and the time.</p>
++      <div role="tablist" aria-label="Inbox" className="mt-6 flex flex-wrap gap-2">{TABS.map(([id, l]) => <a key={id} role="tab" aria-selected={tab === id} href={`#/admin/inbox?tab=${id}`} className={cx("hit inline-flex h-9 items-center gap-2 rounded-ctl border px-4 text-[14px] font-semibold", tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground/60")}>{l}{counts[id] > 0 && <span className={cx("grid h-5 min-w-5 place-items-center rounded-ctl px-1 text-[11px]", tab === id ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground")}>{counts[id]}</span>}</a>)}</div>
++      <div className="mt-8">
++        {q.status === "loading" ? <Skeleton layout={SKELETONS.order} label="Loading the inbox" />
++          : q.status === "error" ? <StateBlock kind="error" title="We could not load the inbox" action={<Button variant="secondary" icon="refresh" onClick={q.retry}>Try again</Button>}>{q.error}</StateBlock>
++          : !d ? null : tab === "payments" ? <Payments key="p" init={d.payments} /> : tab === "messages" ? <Messages key="m" init={d.messages} /> : tab === "revive" ? <Revives key="r" init={d.revives} /> : <Artwork key="a" init={d.artwork} />}
++      </div>
++    </AdminShell>
++  )
++}
+diff --git a/src/pages/admin/QuoteWorkbench.tsx b/src/pages/admin/QuoteWorkbench.tsx
+new file mode 100644
+index 0000000..6e788d7
+--- /dev/null
++++ b/src/pages/admin/QuoteWorkbench.tsx
+@@ -0,0 +1,101 @@
++import { useState } from "react"
++import { cx, fmtBytes, fmtDate, mwk, clock } from "../../lib/cx"
++import { Button, Check, Input, Skeleton, StateBlock, Tag, Textarea, SectionTitle, Visual, useAsync } from "../../ui/primitives"
++import { Icon } from "../../ui/icons"
++import { AdminShell, useStaff } from "./AdminShell"
++import { totals } from "../../components/summary"
++import { PRODUCTS } from "../../data/products"
++import { SKELETONS } from "../../data/config"
++import { api } from "../../data/api"
++import { usePreview, useSession } from "../../app/store"
++import { go, useRoute } from "../../app/router"
++import type { AdminRequest } from "../../data/contract"
++
++const digits = (s: string) => s.replace(/\D/g, "")
++
++function Builder({ r }: { r: AdminRequest }) {
++  const staff = useStaff()
++  const [price, setPrice] = useState<Record<string, string>>({}); const [note, setNote] = useState<Record<string, string>>(() => Object.fromEntries(r.items.map((i) => [i.id, i.answers.map((a) => a.a).join(" · ")])))
++  const [transport, setTransport] = useState(r.fulfilment === "delivery" ? "" : "0"); const [turn, setTurn] = useState(PRODUCTS.find((p) => p.id === r.items[0].product)?.turnaround ?? "5 working days after artwork and deposit are approved")
++  const [reply, setReply] = useState<Record<string, string>>({}); const [ok, setOk] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [sent, setSent] = useState<string>(""); const [saved, setSaved] = useState("")
++  const [playing, setPlaying] = useState<string>("")
++  const n = (v: string) => Math.max(0, Math.round(Number(v) || 0))
++  const lines = r.items.map((i) => ({ price: n(price[i.id] ?? "") }))
++  const t = totals(lines as any, n(transport)); const allPriced = r.items.every((i) => n(price[i.id] ?? "") > 0); const needTransport = r.fulfilment === "delivery" && transport === ""
++  const canSend = allPriced && !needTransport && turn.trim().length > 3 && ok
++  const send = async () => { setBusy(true); setErr(""); try { await api.sendQuote(); setSent(new Date().toISOString()) } catch (e: any) { setErr(e.message) } finally { setBusy(false) } }
++  const save = async () => { await api.staffAction(); setSaved(new Date().toISOString()) }
++
++  if (sent) return (
++    <div className="mt-8 max-w-[640px]"><StateBlock kind="success" title={`Quote ${r.ref} sent`} action={<div className="flex flex-wrap gap-3"><Button iconRight="arrowRight" onClick={() => go("/admin")}>Back to the dashboard</Button><Button variant="secondary" as="a" href="#/quote/q-sent">See what the customer sees</Button></div>}>
++      {r.customer.name} gets a link by email and on WhatsApp. It is valid for 14 days, until {fmtDate(new Date(Date.now() + 14 * 86400000))}. Total {mwk(t.total)}; the 50% deposit is {mwk(t.deposit)}. Recorded: {staff} sent this quote on {fmtDate(sent, true)}.</StateBlock></div>
++  )
++  return (
++    <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-10">
++      <div className="min-w-0 space-y-10 lg:col-span-7">
++        <section aria-label="Customer"><SectionTitle>Customer</SectionTitle>
++          <div className="mt-3 border border-border bg-card p-5 text-[14px]">
++            <div className="flex flex-wrap items-center gap-3"><p className="t-card">{r.customer.name}</p>{r.callMe && <Tag size="S" tone="solid" icon="phone">Asked: please call me</Tag>}</div>
++            <p className="mt-1 text-muted-foreground">{r.customer.phone} · {r.customer.email}</p>
++            <div className="mt-4 flex flex-wrap gap-3"><Button size="M" variant="secondary" icon="chat" as="a" href={`https://wa.me/${digits(r.customer.phone)}`} target="_blank" rel="noreferrer">WhatsApp</Button><Button size="M" variant="secondary" icon="phone" as="a" href={`tel:${digits(r.customer.phone)}`}>Call</Button></div>
++            <dl className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2"><div><dt className="text-[12px] text-muted-foreground">Received</dt><dd className="font-semibold">{fmtDate(r.receivedAt, true)}</dd></div><div><dt className="text-[12px] text-muted-foreground">Needed by</dt><dd className="font-semibold">{r.deadline ? fmtDate(r.deadline) : "No date given"}</dd></div>
++              <div><dt className="text-[12px] text-muted-foreground">Getting it</dt><dd className="font-semibold">{r.fulfilment === "delivery" ? "Delivery and install" : "Collection from the shop"}</dd></div>{r.delivery && <div><dt className="text-[12px] text-muted-foreground">Deliver to</dt><dd>{r.delivery.address}<br />{r.delivery.recipient}, {r.delivery.phone}<br /><span className="text-muted-foreground">{r.delivery.notes}</span></dd></div>}</dl>
++            {r.instructions && <p className="mt-4 border-t border-border pt-3"><span className="text-[12px] text-muted-foreground">Notes for the whole request: </span>{r.instructions}</p>}
++          </div>
++        </section>
++        {r.items.map((it, idx) => (
++          <section key={it.id} aria-label={it.name}><SectionTitle n={`Item ${idx + 1}`}>{it.name} x {it.qty}</SectionTitle>
++            <div className="mt-3 border border-border bg-card p-5 text-[14px]">
++              <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{it.answers.map((a) => <div key={a.q}><dt className="text-[12px] text-muted-foreground">{a.q}</dt><dd className="font-semibold">{a.a}</dd></div>)}</dl>
++              {it.liked.length > 0 && <div className="mt-5 border-t border-border pt-4"><p className="mb-2 text-[12px] font-semibold text-muted-foreground">Pictures the customer liked</p><ul className="flex flex-wrap gap-3">{it.liked.map((l) => <li key={l.title} className="w-[110px]"><div className="aspect-[4/3] border border-border"><Visual glyph="large" label={false} src={l.src} alt={l.title} crop={false} /></div><p className="mt-1 truncate text-[11px] text-muted-foreground">{l.title}</p></li>)}</ul></div>}
++              <div className="mt-5 border-t border-border pt-4"><p className="mb-1 text-[12px] font-semibold text-muted-foreground">In the customer words</p><p>{it.description || "No description."}</p>
++                {it.voiceMs && <div className="mt-3 flex items-center gap-3 border border-border bg-muted p-2.5"><Button size="S" variant="secondary" icon={playing === it.id ? "pause" : "play"} onClick={() => setPlaying(playing === it.id ? "" : it.id)} aria-label={playing === it.id ? "Pause voice note" : "Play voice note"}>{playing === it.id ? "Pause" : "Play"}</Button><span className="text-[13px]">Voice note · {clock(it.voiceMs)}</span><span className="ml-auto text-[11px] text-muted-foreground">Sample, no audio</span></div>}</div>
++              <div className="mt-5 border-t border-border pt-4"><p className="mb-2 text-[12px] font-semibold text-muted-foreground">Files</p>{it.files.length === 0 ? <p className="text-muted-foreground">No files. The customer has no design yet.</p> : <ul>{it.files.map((f) => <li key={f.name} className="flex items-center gap-3 py-1.5"><Icon name="file" size={16} className="text-muted-foreground" /><span className="flex-1 truncate font-semibold">{f.name}</span><span className="text-[12px] text-muted-foreground">{fmtBytes(f.size)}</span></li>)}</ul>}</div>
++              {it.questions && <div className="mt-5 border-t border-border pt-4"><p className="mb-1 flex items-center gap-2 text-[12px] font-semibold text-muted-foreground"><Icon name="help" size={14} />Customer asks</p><p className="font-semibold">{it.questions}</p></div>}
++            </div>
++          </section>
++        ))}
++      </div>
++
++      <aside aria-label="Write the quote" className="lg:col-span-5"><div className="border border-border bg-card lg:sticky lg:top-24">
++        <div className="flex items-center justify-between border-b border-border px-5 py-3"><h2 className="t-card">Write the quote</h2><Tag size="S" tone="soft">Valid 14 days</Tag></div>
++        <div className="space-y-6 p-5">
++          {r.items.map((it) => (
++            <div key={it.id} className="space-y-3">
++              <p className="text-[14px] font-semibold">{it.name} x {it.qty}</p>
++              <Input label="Price for this item (MWK)" type="number" inputMode="numeric" min={0} value={price[it.id] ?? ""} onChange={(e) => setPrice((p) => ({ ...p, [it.id]: e.target.value }))} placeholder="0" />
++              <Textarea label="What the customer sees on the quote" value={note[it.id] ?? ""} onChange={(e) => setNote((p) => ({ ...p, [it.id]: e.target.value }))} rows={2} />
++              {it.questions && <Textarea label={`Your answer to: ${it.questions}`} value={reply[it.id] ?? ""} onChange={(e) => setReply((p) => ({ ...p, [it.id]: e.target.value }))} rows={2} optional />}
++            </div>
++          ))}
++          {r.fulfilment === "delivery" && <Input label="Transport (MWK)" type="number" inputMode="numeric" min={0} value={transport} onChange={(e) => setTransport(e.target.value)} hint="Worked out by hand and added to the total." error={needTransport && allPriced ? "Add the transport cost, or 0 if free." : undefined} />}
++          <Input label="Turnaround shown to the customer" value={turn} onChange={(e) => setTurn(e.target.value)} />
++          <dl className="border-t border-border pt-4 text-[14px]">{[["Items", mwk(t.sub)], ["Transport", mwk(n(transport))]].map(([k, v]) => <div key={k} className="flex justify-between py-1"><dt className="text-muted-foreground">{k}</dt><dd className="tabular-nums">{v}</dd></div>)}<div className="mt-1 flex justify-between border-t border-border py-2 text-[16px] font-semibold"><dt>Total</dt><dd className="tabular-nums">{mwk(t.total)}</dd></div><div className="flex justify-between py-1"><dt className="text-muted-foreground">50% deposit to start</dt><dd className="tabular-nums">{mwk(t.deposit)}</dd></div><div className="flex justify-between py-1"><dt className="text-muted-foreground">Other 50% before collection</dt><dd className="tabular-nums">{mwk(t.balance)}</dd></div></dl>
++          <Check checked={ok} onChange={setOk}>I checked the prices, the finish date and the customer answers.</Check>
++          {err && <p role="alert" className="flex gap-2 text-[13px] text-destructive"><Icon name="warn" size={16} className="mt-0.5 shrink-0" />{err}</p>}
++          <div className="flex flex-wrap gap-3"><Button iconRight="arrowRight" loading={busy} disabled={!canSend} onClick={send}>Send quote</Button><Button variant="secondary" onClick={save}>Save draft</Button><Button variant="ghost" as="a" href="#/quote/q-sent">Preview as customer</Button></div>
++          {!canSend && <p className="text-[12px] text-muted-foreground">To send: price every item{r.fulfilment === "delivery" ? ", add transport" : ""} and tick the box.</p>}
++          {saved && <p role="status" className="text-[12px] text-muted-foreground">Draft saved by {staff} at {fmtDate(saved, true)}.</p>}
++          <p className="border-t border-border pt-3 text-[12px] text-muted-foreground">The customer gets a link by email and WhatsApp. {staff} and the time are recorded.</p>
++        </div>
++      </div></aside>
++    </div>
++  )
++}
++
++export default function QuoteWorkbench() {
++  const r = useRoute(); const id = r.segs[2] ?? ""; const pv = usePreview(); const { staff } = useSession()
++  const q = useAsync(() => (staff ? api.adminRequest(id) : Promise.resolve(null as AdminRequest | null)), [id, staff, pv.pageState])
++  const req = q.data as AdminRequest | null | undefined
++  return (
++    <AdminShell>
++      <a href="#/admin" className="mb-4 inline-flex items-center gap-2 text-[14px] font-semibold text-accent underline underline-offset-4"><Icon name="arrowLeft" size={16} />Dashboard</a>
++      <div className="flex flex-wrap items-center gap-3"><span className="eyebrow mono">{req ? `Request ${req.ref}` : "Quote request"}</span>{req && <Tag size="M" tone={req.state === "new" ? "solid" : "outline"}>{req.state === "new" ? "New" : "Waiting for quote"}</Tag>}</div>
++      <h1 id="hero-title" tabIndex={-1} className="display">Write the quote</h1>
++      {q.status === "loading" ? <div className="mt-8"><Skeleton layout={SKELETONS.order} label="Loading the request" /></div>
++        : q.status === "error" ? <div className="mt-8"><StateBlock kind="error" title="We could not load this request" action={<Button variant="secondary" icon="refresh" onClick={q.retry}>Try again</Button>}>{q.error}</StateBlock></div>
++        : !req ? <div className="mt-8"><StateBlock kind="empty" title="We cannot find this request" action={<Button onClick={() => go("/admin")}>Back to the dashboard</Button>}>It may have been sent already.</StateBlock></div>
++        : <Builder key={req.id} r={req} />}
++    </AdminShell>
++  )
++}
+-- 
+2.43.0
+

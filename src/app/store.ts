@@ -4,7 +4,7 @@ import { idbDel } from "../lib/idb"
 import { uid } from "../lib/cx"
 
 /* ---------------- session ---------------- */
-export const session = createStore({ signedIn: false, returnTo: "" as string }, "ttech.session")
+export const session = createStore({ signedIn: false, staff: "" as string, returnTo: "" as string }, "ttech.session")
 export const useSession = () => useStore(session)
 
 /* ---------------- design-review preview (not part of the product) ---------------- */

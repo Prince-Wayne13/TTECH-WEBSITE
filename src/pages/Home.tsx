@@ -6,7 +6,7 @@ import { PRODUCTS } from "../data/products"
 import { PROMOS } from "../data/promos"
 import { GALLERY } from "../data/gallery"
 import { img } from "../data/config"
-import { waLink } from "../data/config"
+import { SHOP } from "../data/config"
 import { openModal, session, useSession, usePreview } from "../app/store"
 import { go } from "../app/router"
 import { useState } from "react"
@@ -23,7 +23,7 @@ export default function Home() {
     <main id="main">
       <Band kind="grid" tone="sky" cover={92} side="left" className="mt-6 pb-10 pt-8 md:mt-8 md:pt-10"><div className="wrap">
         <HeroBanner eyebrow="Digital printing · Lilongwe" title="Print that looks right." text="Banners, stickers, T-shirts, ID cards and large prints. Tell us what you need, and we send you a clear quote. No prices on this site: every job is quoted by our staff."
-          primary={{ label: "Get a Quote", onClick: () => startQuote() }} secondary={{ label: "WhatsApp Us", href: waLink("Hello T-Tech, I would like to ask about printing.") }}
+          primary={{ label: "Get a Quote", onClick: () => startQuote() }} secondary={{ label: "Call Us", href: `tel:${SHOP.phoneTel}` }}
           cards={[
             { title: "Get a Quote", description: "Pick a product, answer a few questions, send your design.", label: "01", pin: "Start", glyph: "banner", src: img("hero/banner.webp"), imageAlt: "Pull-up banners", tone: 0, onClick: () => startQuote(), cta: "Start a request" },
             { title: "My orders", description: signedIn ? "See where each of your jobs is and pay the other half." : "Sign in to see your jobs and where they are.", label: "02", pin: signedIn ? "Open" : "Sign in", glyph: "card", src: img("hero/lanyards.webp"), imageAlt: "Printed ID lanyards", tone: 3, onClick: () => (signedIn ? go("/order/o-1001") : openModal("auth", { returnTo: "/order/o-1001" })), cta: signedIn ? "See my orders" : "Sign in" },

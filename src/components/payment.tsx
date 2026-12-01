@@ -1,65 +1,57 @@
-import { useEffect, useRef, useState } from "react"
-import { cx, fmtBytes, mwk } from "../lib/cx"
-import { METHODS, FILE_RULES } from "../data/config"
-import { RadioRows, Button, Tag } from "../ui/primitives"
+import { useState } from "react"
+import { mwk } from "../lib/cx"
+import { METHODS } from "../data/config"
+import { RadioRows, Button, Input, Spinner } from "../ui/primitives"
 import { Icon } from "../ui/icons"
-import { idbDel, idbGet, idbPut } from "../lib/idb"
-import { openModal, swapModal, modal } from "../app/store"
+import { api } from "../data/api"
 import type { Method } from "../data/contract"
 
-export type Proof = { name: string; size: number }
-/** A proof picture survives refresh and closed pop-ups: metadata in localStorage, the picture in IndexedDB. */
-export function useProof(key: string) {
-  const [proof, setProof] = useState<Proof | null>(() => { try { return JSON.parse(localStorage.getItem("ttech.proof." + key) || "null") } catch { return null } })
-  const [url, setUrl] = useState<string | null>(null)
-  useEffect(() => { let u: string | null = null; if (proof) idbGet("proof:" + key).then((b) => { if (b) { u = URL.createObjectURL(b); setUrl(u) } else { setProof(null) } }); return () => { if (u) URL.revokeObjectURL(u) } }, [proof?.name, proof?.size])
-  const [error, setError] = useState("")
-  const set = async (f?: File) => {
-    if (!f) return; setError("")
-    if (!/^image\//.test(f.type)) return setError(`“${f.name}” is not a picture. Take a photo or a screenshot of your payment message and upload it as a JPG or PNG.`)
-    if (f.size > FILE_RULES.maxMB * 1024 * 1024) return setError(`“${f.name}” is ${fmtBytes(f.size)}. The limit is ${FILE_RULES.maxMB} MB. Choose a smaller picture.`)
-    await idbPut("proof:" + key, f); const p = { name: f.name, size: f.size }; localStorage.setItem("ttech.proof." + key, JSON.stringify(p)); setProof(p)
-  }
-  const clear = async () => { await idbDel("proof:" + key); localStorage.removeItem("ttech.proof." + key); setProof(null); setUrl(null) }
-  return { proof, url, error, set, clear }
+export type Paid = { method: Method; cash: boolean; reference?: string }
+type Online = "airtel" | "tnm" | "card"
+
+/** Malawi mobile numbers: Airtel starts 098 or 099, TNM starts 088 or 089. Accepts 0999..., 999... or +265 999.... */
+export const normaliseMw = (v: string) => { const d = v.replace(/\D/g, ""); return d.startsWith("265") ? d.slice(3) : d.startsWith("0") ? d.slice(1) : d }
+export const phoneProblem = (m: Method | "", v: string) => {
+  if (m !== "airtel" && m !== "tnm") return ""
+  const n = normaliseMw(v); const ok = n.length === 9 && (m === "airtel" ? /^9[89]/.test(n) : /^8[89]/.test(n))
+  return ok ? "" : m === "airtel" ? "Enter your Airtel Money number, like 0999 123 456." : "Enter your TNM Mpamba number, like 0888 123 456."
 }
 
-export function ProofUpload({ p, error, onView }: { p: ReturnType<typeof useProof>; error?: string; onView: () => void }) {
-  const input = useRef<HTMLInputElement>(null); const err = error || p.error
+/**
+ * Pay a deposit or the other 50% through PayChangu (Airtel Money, TNM Mpamba, bank card) or in cash at the shop.
+ * The server verifies every online payment, so there is no proof picture and no staff approval. Sample site: api.payOnline is a mock.
+ */
+export function PayNow({ amount, kind, refKey, blocked, onPaid }: { amount: number; kind: "deposit" | "balance"; refKey: string; blocked?: string; onPaid: (p: Paid) => void }) {
+  const [method, setMethod] = useState<Method | "">(""); const [phone, setPhone] = useState(""); const [st, setSt] = useState<"idle" | "waiting">("idle"); const [err, setErr] = useState(""); const [tried, setTried] = useState(false)
+  const m = METHODS.find((x) => x.id === method); const pErr = tried ? phoneProblem(method, phone) : ""
+  const go = async () => {
+    setTried(true); setErr(""); if (blocked || !method) return; if (phoneProblem(method, phone)) return
+    setSt("waiting")
+    try {
+      if (method === "cash") { await api.payCash({ amount, kind, ref: refKey }); onPaid({ method, cash: true }) }
+      else { const r = await api.payOnline({ method: method as Online, amount, phone: normaliseMw(phone), kind, ref: refKey }); onPaid({ method, cash: false, reference: r.reference }) }
+    } catch (e: any) { setErr(e?.message || "The payment did not go through. You were not charged. Try again.") }
+    setSt("idle")
+  }
+  const label = !method ? "Choose how you will pay" : method === "cash" ? `OK, I will pay ${mwk(amount)} at the shop` : method === "card" ? `Pay ${mwk(amount)} by card` : `Pay ${mwk(amount)} with ${m!.label}`
   return (
-    <div className="mt-3">
-      <p className="mb-1 text-[12px] font-semibold text-muted-foreground">Picture of your proof of payment</p>
-      {p.proof ? (
-        <div className="flex items-center gap-3 border border-border bg-muted p-2.5">
-          <button type="button" onClick={onView} aria-label="View proof picture" className="hit relative size-14 shrink-0 overflow-hidden border border-border bg-card">{p.url ? <img src={p.url} alt="Your proof of payment" className="size-full object-cover" /> : <Icon name="image" className="m-auto" />}</button>
-          <div className="min-w-0 flex-1"><p className="truncate text-[14px] font-semibold">{p.proof.name}</p><p className="text-[12px] text-muted-foreground">{fmtBytes(p.proof.size)} · Ready to send</p></div>
-          <Button size="S" variant="ghost" onClick={() => input.current?.click()}>Replace</Button><Button size="S" variant="ghost" icon="x" aria-label="Remove proof picture" onClick={p.clear} />
-        </div>
-      ) : (
-        <Button variant="secondary" icon="upload" onClick={() => input.current?.click()}>Choose a picture</Button>
-      )}
-      <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={(e) => { p.set(e.target.files?.[0]); e.target.value = "" }} />
-      {err && <p role="alert" className="mt-2 flex gap-1.5 text-[12px] text-destructive"><Icon name="warn" size={14} className="mt-0.5 shrink-0" />{err}</p>}
+    <div>
+      <RadioRows<Method> name={"pay-" + kind + refKey} legend="How will you pay?" value={method} onChange={(v) => { setMethod(v); setErr("") }} options={METHODS.map((x) => ({
+        id: x.id as Method, label: x.label, desc: x.blurb,
+        children: (
+          <div className="space-y-3">
+            <div className="border border-border bg-muted p-4 text-[14px]">
+              <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">{x.online ? "Pay" : "How to pay"} {mwk(amount)}</p>
+              <ul className="space-y-1">{x.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+            </div>
+            {x.phone && <div className="max-w-[320px]"><Input label={`${x.label} number`} type="tel" inputMode="tel" autoComplete="tel" placeholder={x.id === "airtel" ? "0999 123 456" : "0888 123 456"} value={phone} error={pErr} onChange={(e) => setPhone(e.target.value)} /></div>}
+          </div>
+        ),
+      }))} />
+      {st === "waiting" && <div role="status" className="mt-4 flex items-start gap-3 border border-border bg-muted p-4 text-[14px]"><Spinner /><div><p className="font-semibold">{method === "cash" ? "Saving" : method === "card" ? "Opening the secure PayChangu page" : "Check your phone"}</p>{method !== "cash" && method !== "card" && <p className="text-muted-foreground">Approve the {mwk(amount)} payment with your PIN. This takes about a minute. Do not close this page.</p>}</div></div>}
+      {err && <p role="alert" className="mt-4 flex gap-2 border border-destructive/60 bg-card p-3 text-[14px] text-destructive"><Icon name="warn" size={16} className="mt-0.5 shrink-0" />{err}</p>}
+      <Button className="mt-4" size="L" full loading={st === "waiting"} disabled={!method || !!blocked} onClick={go}>{label}</Button>
+      <p className="mt-2 text-[12px] text-muted-foreground">{blocked || (method === "cash" ? "You pay at the shop. Staff record it, then your order is created." : kind === "deposit" ? "We confirm the payment straight away and your order is created." : "We confirm the payment straight away. Then you can collect.")}</p>
     </div>
   )
 }
-
-/** Cash, bank transfer, mobile money as radio rows with hairline dividers. Bank and mobile money need a proof picture; cash does not. */
-export function PaymentPicker({ method, onMethod, amount, proof, proofError, name, viewProof }: { method: Method | ""; onMethod: (m: Method) => void; amount: number; proof: ReturnType<typeof useProof>; proofError?: string; name: string; viewProof: () => void }) {
-  return (
-    <RadioRows<Method> name={name} legend="How will you pay?" value={method} onChange={onMethod} options={METHODS.map((m) => ({
-      id: m.id as Method, label: m.label, desc: m.blurb,
-      children: (
-        <div className="space-y-3">
-          <div className="border border-border bg-muted p-4 text-[14px]">
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">How to pay {mwk(amount)}</p>
-            <ul className="space-y-1">{m.lines.map((l) => <li key={l}>{l}</li>)}</ul>
-          </div>
-          {m.proof ? <ProofUpload p={proof} error={proofError} onView={viewProof} /> : <p className="flex items-start gap-2 text-[14px]"><Icon name="info" size={16} className="mt-0.5 shrink-0" />No picture needed. Pay at the shop and staff approve your payment.</p>}
-        </div>
-      ),
-    }))} />
-  )
-}
-export const payLabel = (m: Method | "", amount: number) => m === "cash" ? `OK, I will pay ${mwk(amount)} at the shop` : m ? "OK, I agree and my proof is attached" : "OK"
-export const payNext = (m: Method | "") => m === "cash" ? "You pay the deposit at the shop. Staff approve it, then your order is created." : m ? "Staff check your picture. When they approve, your order is created and you get an email." : "Choose how you will pay."

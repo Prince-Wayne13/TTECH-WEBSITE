@@ -35,7 +35,7 @@ export function Tag({ children, size = "S", tone = "outline", icon, dot, classNa
 
 /* ---------- Underline fields: radius 0, 1px bottom line ---------- */
 type FieldBase = { label: string; hint?: string; error?: string; optional?: boolean; className?: string }
-const lineCls = "block w-full rounded-none border-0 border-b border-foreground/40 bg-transparent px-0 py-2 text-[14px] leading-6 text-foreground placeholder:text-muted-foreground/80 transition-colors hover:border-foreground focus:border-foreground focus:shadow-[0_1px_0_0_var(--accent)] focus-visible:outline-none disabled:opacity-50"
+export const lineCls = "block w-full rounded-none border-0 border-b border-foreground/40 bg-transparent px-0 py-2 text-[14px] leading-6 text-foreground placeholder:text-muted-foreground/80 transition-colors hover:border-foreground focus:border-foreground focus:shadow-[0_1px_0_0_var(--accent)] focus-visible:outline-none disabled:opacity-50"
 function FieldShell({ label, hint, error, optional, id, children, className }: FieldBase & { id: string; children: ReactNode }) {
   return (
     <div className={className}>

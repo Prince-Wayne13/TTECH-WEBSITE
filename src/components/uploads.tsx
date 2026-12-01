@@ -11,7 +11,7 @@ const OKEXT = ["pdf", "jpg", "jpeg", "png", "zip"]
 export function validateFile(f: File): string | null {
   const ext = f.name.split(".").pop()?.toLowerCase() ?? ""
   if (!OKEXT.includes(ext)) return `“${f.name}” is a .${ext || "?"} file. We accept ${FILE_RULES.types.join(", ")} only. Save it as a PDF, JPG or PNG and try again.`
-  if (f.size > FILE_RULES.maxMB * 1024 * 1024) return `“${f.name}” is ${fmtBytes(f.size)}. The limit is ${FILE_RULES.maxMB} MB for each file. Make it smaller, or send it on WhatsApp.`
+  if (f.size > FILE_RULES.maxMB * 1024 * 1024) return `“${f.name}” is ${fmtBytes(f.size)}. The limit is ${FILE_RULES.maxMB} MB for each file. Make it smaller, or bring it to the shop.`
   return null
 }
 /** Simulated upload with visible progress (no real server in this build). The file itself is kept in IndexedDB. */
@@ -19,7 +19,7 @@ export function runUpload(rec: FileRec, update: (id: string, p: Partial<FileRec>
   let p = rec.progress || 0; const fails = preview.get().uploadFails
   const t = setInterval(() => {
     p = Math.min(100, p + 6 + Math.random() * 14)
-    if (fails && p > 55) { clearInterval(t); update(rec.id, { state: "failed", progress: Math.round(p), error: "The upload stopped part-way. Your file is still saved here. Try again, send it on WhatsApp, or bring it to the shop." }); return }
+    if (fails && p > 55) { clearInterval(t); update(rec.id, { state: "failed", progress: Math.round(p), error: "The upload stopped part-way. Your file is still saved here. Try again, or bring it to the shop" }); return }
     if (p >= 100) { clearInterval(t); update(rec.id, { progress: 100, state: "done" }) } else update(rec.id, { progress: Math.round(p) })
   }, 220)
 }
@@ -49,9 +49,9 @@ export function FailureHelp({ product }: { product?: string }) {
   return (
     <div role="alert" className="mt-3 border border-destructive/60 bg-card p-4">
       <p className="t-card flex items-center gap-2 text-destructive"><Icon name="warn" size={16} />A file did not upload</p>
-      <p className="mt-1 text-[14px] text-muted-foreground">Nothing is lost. You can try again, send the file on WhatsApp, or bring it to the shop and staff will add it to your request.</p>
+      <p className="mt-1 text-[14px] text-muted-foreground">Nothing is lost. You can try again, or bring it to the shop on a flash disk and staff will add it to your request.</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button as="a" href={waLink(`Hello T-Tech, my file did not upload${product ? " for " + product : ""}. I will send it here.`)} target="_blank" rel="noreferrer" size="S" variant="secondary"><WhatsAppIcon />Send it on WhatsApp</Button>
+        <Button as="a" href={`tel:${SHOP.phoneTel}`} size="S" variant="secondary" icon="phone">Call the shop</Button>
         <span className="inline-flex min-h-7 items-center gap-2 text-[12px] text-muted-foreground"><Icon name="map" size={14} />Or bring it to the shop: {SHOP.address}</span>
       </div>
     </div>

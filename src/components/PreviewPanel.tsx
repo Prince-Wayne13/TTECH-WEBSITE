@@ -24,6 +24,7 @@ export function PreviewPanel() {
           <Row label="Voice pill"><select className={sel} value={p.voice} onChange={(e) => set({ voice: e.target.value })}>{["auto", "idle", "listening", "processing", "error", "disabled"].map((v) => <option key={v}>{v}</option>)}</select></Row>
           <Row label="Uploads fail"><input type="checkbox" checked={p.uploadFails} onChange={(e) => set({ uploadFails: e.target.checked })} /></Row>
           <Row label="Send fails"><input type="checkbox" checked={p.sendFails} onChange={(e) => set({ sendFails: e.target.checked })} /></Row>
+          <Row label="Payment fails"><input type="checkbox" checked={p.payFails} onChange={(e) => set({ payFails: e.target.checked })} /></Row>
         </div>
       )}
     </div>

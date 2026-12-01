@@ -6,11 +6,12 @@ import { Icon } from "../ui/icons"
 import { BranchMenu } from "../components/BranchMenu"
 import { CutoutCard } from "../components/blocks"
 import { ArtworkRules, FileUpload, makeFileRecs, previewUrl, runUpload } from "../components/uploads"
-import { VoiceField, VoicePill, saveVoice, useRecorder } from "../components/voice"
-import { QUOTE_STEPS, SKELETONS } from "../data/config"
+import { VoiceField } from "../components/voice"
+import { notesOf, voiceTotals } from "../lib/voicemap"
+import { NOT_SURE, QUOTE_STEPS, SKELETONS } from "../data/config"
 import { api } from "../data/api"
 import { USER } from "../data/stub"
-import { optionLabel, productById } from "../data/products"
+import { optionLabel, productById, questionsFor, typeOf } from "../data/products"
 import { addItem, clearDraft, openModal, patchItem, setDraft, useDraft, usePreview, useSession, draft } from "../app/store"
 import { go, useRoute } from "../app/router"
 import type { DraftItem, FileRec, Product, Question } from "../data/contract"
@@ -21,7 +22,7 @@ function Step1({ products }: { products: Product[] }) {
   const choose = (p: Product) => {
     const d = draft.get(); const cur = d.items.find((i) => i.id === d.activeId)
     const blank = cur && !Object.keys(cur.answers).length && !cur.files.length && !cur.description && !cur.questions
-    const it = blank ? (patchItem(cur!.id, () => ({ product: p.id, liked: [] })), cur!) : addItem(p.id)
+    const it = blank ? (patchItem(cur!.id, () => ({ product: p.id, kind: undefined, liked: [] })), cur!) : addItem(p.id)
     setDraft({ activeId: it.id }); openModal("slideshow", { itemId: it.id, productId: p.id })
   }
   return (
@@ -36,35 +37,49 @@ function Step1({ products }: { products: Product[] }) {
 }
 
 function Question_({ q, item, set, error }: { q: Question; item: DraftItem; set: (v: string | number) => void; error?: string }) {
-  const v = item.answers[q.id]
+  const v = item.answers[q.id]; const unsure = v === NOT_SURE
   return (
     <fieldset className="border-t border-border pt-5">
-      <legend className="mb-1 text-[16px] font-semibold">{q.label}{q.required && <span className="ml-1 text-[12px] font-normal text-muted-foreground">needed</span>}</legend>
+      <legend className="mb-1 text-[16px] font-semibold">{q.label}</legend>
       {q.help && <p className="mb-3 text-[12px] text-muted-foreground">{q.help}</p>}
       {q.type === "swatch" && <div className="flex flex-wrap gap-4">{q.options!.map((o) => <Swatch key={o.value} css={o.css} pattern={o.pattern} label={o.label} selected={v === o.value} onClick={() => set(o.value)} size={q.materialPicker ? 56 : 36} />)}</div>}
       {q.type === "size" && <div className="flex flex-wrap gap-3">{q.options!.map((o) => <SizeShape key={o.value} wcm={o.wcm} hcm={o.hcm} label={o.label} selected={v === o.value} onClick={() => set(o.value)} />)}</div>}
-      {q.type === "choice" && <RadioRows name={q.id + item.id} legend={q.label} value={(v as string) ?? ""} onChange={set} options={q.options!.map((o) => ({ id: o.value, label: o.label, desc: o.hint }))} />}
-      {q.type === "number" && <div className="max-w-[220px]"><Input label={q.unit ?? "Amount"} type="number" inputMode="numeric" min={q.min} value={(v as any) ?? ""} onChange={(e) => set(e.target.value === "" ? "" : Number(e.target.value))} hint={q.help} /></div>}
+      {q.type === "choice" && <RadioRows name={q.id + item.id} legend={q.label} value={unsure ? "" : ((v as string) ?? "")} onChange={set} options={q.options!.map((o) => ({ id: o.value, label: o.label, desc: o.hint }))} />}
+      {q.type === "number" && <div className="max-w-[220px]"><Input label={q.unit ?? "Amount"} type="number" inputMode="numeric" min={q.min} value={unsure ? "" : ((v as any) ?? "")} onChange={(e) => set(e.target.value === "" ? "" : Number(e.target.value))} hint={q.help} /></div>}
       {q.id === "size" && v === "other" && <div className="mt-3 max-w-[420px]"><Input label="Tell us the size you need" value={(item.answers.size_other as string) ?? ""} onChange={(e) => patchItem(item.id, (i) => ({ answers: { ...i.answers, size_other: e.target.value } }))} /></div>}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" aria-pressed={unsure} onClick={() => set(unsure ? "" : NOT_SURE)} className={cx("hit relative inline-flex h-9 items-center gap-2 rounded-ctl border px-4 text-[14px] font-semibold", unsure ? "border-primary bg-primary text-primary-foreground" : "border-foreground/50 bg-card hover:border-foreground")}><Icon name="help" size={16} />Not sure</button>
+        {unsure && <span className="text-[12px] text-muted-foreground">Staff will confirm this and write what they assume in your quote.</span>}
+      </div>
       {error && <p role="alert" className="mt-2 flex gap-1.5 text-[12px] text-destructive"><Icon name="warn" size={14} className="mt-0.5" />{error}</p>}
     </fieldset>
   )
 }
 function Step2({ p, item }: { p: Product; item: DraftItem }) {
   const [errs, setErrs] = useState<Record<string, string>>({})
+  const kind = typeOf(p, item.kind); const qs = questionsFor(p, item.kind)
+  if (!kind) return (
+    <div>
+      <SectionTitle n="02">What exactly?</SectionTitle>
+      <p className="mb-6 mt-2 text-[14px] text-muted-foreground">Which kind of {p.short.toLowerCase()} do you need? Pick the closest one.</p>
+      <ul className="grid gap-4 sm:grid-cols-3">{p.types.map((t) => <li key={t.id}><button type="button" onClick={() => patchItem(item.id, () => ({ kind: t.id, answers: {} }))} className="hit relative flex h-full w-full flex-col items-start gap-1 rounded-ctl border border-border bg-card p-4 text-left hover:border-foreground"><span className="t-card">{t.label}</span><span className="text-[14px] text-muted-foreground">{t.hint}</span></button></li>)}</ul>
+      <Nav back={() => setDraft({ step: 1 })} next={() => {}} nextLabel="Pick one to continue" disabled />
+    </div>)
   const next = () => {
     const e: Record<string, string> = {}
-    p.questions.forEach((q) => { const v = item.answers[q.id]; if (q.required && (v === undefined || v === "")) e[q.id] = q.type === "number" ? `Enter how many you need.` : `Choose a ${q.label.toLowerCase()} to continue.`; if (q.type === "number" && v !== undefined && v !== "" && q.min && Number(v) < q.min) e[q.id] = `The smallest order is ${q.min}. Enter ${q.min} or more, or use Talk to staff for a smaller job.` })
-    if (item.answers.size === "other" && !String(item.answers.size_other ?? "").trim()) e.size = "Tell us the size you need."
+    qs.forEach((q) => { const v = item.answers[q.id]
+      if (v === undefined || v === "") e[q.id] = q.type === "number" ? "Enter how many, or tap Not sure." : "Choose one, or tap Not sure."
+      else if (q.type === "number" && v !== NOT_SURE && q.min && Number(v) < q.min) e[q.id] = `The smallest order is ${q.min}. Enter ${q.min} or more, tap Not sure, or call us for a smaller job.` })
+    if (item.answers.size === "other" && !String(item.answers.size_other ?? "").trim()) e.size = "Tell us the size you need, or tap Not sure."
     setErrs(e); if (!Object.keys(e).length) setDraft({ step: 3 })
     else document.getElementById("q-err")?.focus()
   }
   return (
     <div>
-      <SectionTitle n="02">Details for {p.short}</SectionTitle>
-      <p className="mb-2 mt-2 text-[14px] text-muted-foreground">A few short questions. Options here are examples: staff confirm everything in your quote. <span className="text-[12px]">(Placeholder options, not final.)</span></p>
+      <SectionTitle n="02">Details: {kind.label}</SectionTitle>
+      <p className="mb-2 mt-2 flex flex-wrap items-center gap-2 text-[14px] text-muted-foreground">A few short questions. Not sure? Tap Not sure. Staff confirm everything in your quote. <button type="button" className="underline underline-offset-4" onClick={() => patchItem(item.id, () => ({ kind: undefined, answers: {} }))}>Change the kind</button></p>
       {Object.keys(errs).length > 0 && <p id="q-err" tabIndex={-1} role="alert" className="mb-2 border border-destructive/60 bg-card p-3 text-[14px] text-destructive">Please check {Object.keys(errs).length} answer{Object.keys(errs).length > 1 ? "s" : ""} below.</p>}
-      <div className="space-y-6">{p.questions.map((q) => <Question_ key={q.id} q={q} item={item} error={errs[q.id]} set={(v) => { patchItem(item.id, (i) => ({ answers: { ...i.answers, [q.id]: v } })); if (errs[q.id]) setErrs((x) => ({ ...x, [q.id]: "" })) }} />)}</div>
+      <div className="space-y-6">{qs.map((q) => <Question_ key={q.id} q={q} item={item} error={errs[q.id]} set={(v) => { patchItem(item.id, (i) => ({ answers: { ...i.answers, [q.id]: v } })); if (errs[q.id]) setErrs((x) => ({ ...x, [q.id]: "" })) }} />)}</div>
       <Nav back={() => setDraft({ step: 1 })} next={next} nextLabel="Next: your design" />
     </div>
   )
@@ -74,11 +89,11 @@ const Nav = ({ back, next, nextLabel, loading, disabled, extra }: { back?: () =>
 )
 
 function Step3({ p, item }: { p: Product; item: DraftItem }) {
-  const [target, setTarget] = useState<"description" | "questions">("description"); const tRef = useRef(target); tRef.current = target
-  const rec = useRecorder(async (b, ms, mime) => { const v = await saveVoice(b, ms, mime); patchItem(item.id, (i) => ({ voice: { ...i.voice, [tRef.current]: v } })) })
+  const tot = voiceTotals(item.voice)
+  const add = (key: string) => (n: any) => patchItem(item.id, (i) => ({ voice: { ...i.voice, [key]: [...notesOf(i.voice, key), n] } }))
+  const rem = (key: string) => (id: string) => patchItem(item.id, (i) => ({ voice: { ...i.voice, [key]: notesOf(i.voice, key).filter((n) => n.id !== id) } }))
   const upd = (id: string, pt: Partial<FileRec>) => patchItem(item.id, (i) => ({ files: i.files.map((f) => (f.id === id ? { ...f, ...pt } : f)) }))
   const uploading = item.files.some((f) => f.state === "uploading"); const failed = item.files.some((f) => f.state === "failed")
-  const record = (t: "description" | "questions") => { if (rec.state !== "listening") { setTarget(t); tRef.current = t; rec.start() } }
   return (
     <div>
       <SectionTitle n="03">Your design</SectionTitle>
@@ -93,12 +108,11 @@ function Step3({ p, item }: { p: Product; item: DraftItem }) {
             onRemove={(id) => patchItem(item.id, (i) => ({ files: i.files.filter((f) => f.id !== id) }))}
             onView={async (f) => openModal("file", { url: await previewUrl(f), name: f.name })} />
         </div>
-        <VoiceField label="Description" hint="What should it look like? Words, colours, where things go." value={item.description} onChange={(v) => patchItem(item.id, () => ({ description: v }))} voice={item.voice.description} onVoice={(v) => patchItem(item.id, (i) => ({ voice: { ...i.voice, description: v } }))} onRecord={() => record("description")} active={rec.state === "listening" && target === "description"} />
-        <VoiceField label="Questions" hint="Anything you want cleared up before you accept the quote. Staff answer in the quote." value={item.questions} onChange={(v) => patchItem(item.id, () => ({ questions: v }))} voice={item.voice.questions} onVoice={(v) => patchItem(item.id, (i) => ({ voice: { ...i.voice, questions: v } }))} onRecord={() => record("questions")} active={rec.state === "listening" && target === "questions"} rows={3} />
+        <VoiceField label="Description" hint="What should it look like? Words, colours, where things go." value={item.description} onChange={(v) => patchItem(item.id, () => ({ description: v }))} notes={notesOf(item.voice, "description")} onAdd={add("description")} onRemove={rem("description")} total={tot} />
+        <VoiceField label="Questions" hint="Anything you want cleared up before you accept the quote. Staff answer in the quote." value={item.questions} onChange={(v) => patchItem(item.id, () => ({ questions: v }))} notes={notesOf(item.voice, "questions")} onAdd={add("questions")} onRemove={rem("questions")} total={tot} rows={3} />
       </div>
       {(uploading || failed) && <p role="status" className="mt-6 text-[14px] text-muted-foreground">{uploading ? "Wait for your files to finish uploading, or remove them, to continue." : "Fix or remove the file that did not upload, to continue."}</p>}
       <Nav back={() => setDraft({ step: 2 })} next={() => setDraft({ step: 4 })} nextLabel="Next: review" disabled={uploading || failed} extra={<Button size="L" variant="secondary" icon="plus" onClick={() => setDraft({ step: 1, activeId: null })}>Add another product</Button>} />
-      <VoicePill rec={rec} fieldLabel={target === "description" ? "Description" : "Questions"} />
     </div>
   )
 }
@@ -121,11 +135,12 @@ function Step4() {
         {d.items.map((it) => { const p = productById(it.product)!
           return (
             <li key={it.id} className="border border-border bg-card p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="t-card">{p.name}</h3><div className="flex gap-1"><Button size="S" variant="secondary" icon="file" onClick={() => setDraft({ step: 2, activeId: it.id })}>Edit</Button><Button size="S" variant="ghost" icon="trash" onClick={() => openModal("remove", { itemId: it.id, name: p.short })}>Remove</Button></div></div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="t-card">{p.short}{typeOf(p, it.kind) ? `: ${typeOf(p, it.kind)!.label}` : ""}</h3><div className="flex gap-1"><Button size="S" variant="secondary" icon="file" onClick={() => setDraft({ step: 2, activeId: it.id })}>Edit</Button><Button size="S" variant="ghost" icon="trash" onClick={() => openModal("remove", { itemId: it.id, name: p.short })}>Remove</Button></div></div>
               <dl className="mt-3 grid gap-x-8 gap-y-1 text-[14px] sm:grid-cols-2">
-                {p.questions.map((q) => <div key={q.id} className="flex gap-2 border-b border-border/60 py-1"><dt className="w-28 shrink-0 text-muted-foreground">{q.label}</dt><dd className="min-w-0 font-semibold">{q.id === "size" && it.answers.size === "other" ? `Other: ${it.answers.size_other || "?"}` : q.type === "number" ? `${it.answers[q.id] ?? "?"} ${q.unit ?? ""}` : String(optionLabel(p, q.id, it.answers[q.id]) || "Not chosen")}</dd></div>)}
+                {!typeOf(p, it.kind) && <p className="text-[14px] text-destructive sm:col-span-2">You have not said which kind. Press Edit to finish.</p>}
+                {questionsFor(p, it.kind).map((q) => { const a = it.answers[q.id]; return <div key={q.id} className="flex gap-2 border-b border-border/60 py-1"><dt className="w-28 shrink-0 text-muted-foreground">{q.label}</dt><dd className="min-w-0 font-semibold">{a === NOT_SURE ? "Not sure (staff confirm)" : q.id === "size" && a === "other" ? `Other: ${it.answers.size_other || "?"}` : q.type === "number" ? `${a ?? "?"} ${q.unit ?? ""}` : String(optionLabel(p, it.kind, q.id, a) || "Not chosen")}</dd></div> })}
               </dl>
-              <p className="mt-3 flex flex-wrap gap-2 text-[12px] text-muted-foreground"><Tag size="S" tone="soft">{it.liked.length} liked design{it.liked.length === 1 ? "" : "s"}</Tag><Tag size="S" tone="soft">{it.files.length} file{it.files.length === 1 ? "" : "s"}</Tag>{(it.voice.description || it.voice.questions) && <Tag size="S" tone="soft" icon="mic">Voice note</Tag>}{it.description && <Tag size="S" tone="soft">Description</Tag>}{it.questions && <Tag size="S" tone="soft">Questions</Tag>}</p>
+              <p className="mt-3 flex flex-wrap gap-2 text-[12px] text-muted-foreground"><Tag size="S" tone="soft">{it.liked.length} liked design{it.liked.length === 1 ? "" : "s"}</Tag><Tag size="S" tone="soft">{it.files.length} file{it.files.length === 1 ? "" : "s"}</Tag>{voiceTotals(it.voice).count > 0 && <Tag size="S" tone="soft" icon="mic">{voiceTotals(it.voice).count} voice note{voiceTotals(it.voice).count === 1 ? "" : "s"}</Tag>}{it.description && <Tag size="S" tone="soft">Description</Tag>}{it.questions && <Tag size="S" tone="soft">Questions</Tag>}</p>
             </li>)
         })}
       </ul>
@@ -176,7 +191,7 @@ export default function GetQuote() {
       <Band kind="grid" tone="stone" cover={90} side="left" className="py-8"><div className="wrap"><h1 id="hero-title" tabIndex={-1} className="display">Get a quote</h1></div></Band>
       <Band kind="wash" tone="sky" cover={83} side="right" className="mt-8 pb-10 pt-2"><div className="wrap">
       {!signedIn ? <div className="mt-10 max-w-[640px]"><StateBlock kind="info" title="Sign in to ask for a quote" action={<><Button onClick={() => openModal("auth", { returnTo: "/get-a-quote" })}>Register or sign in</Button><Button variant="secondary" onClick={() => talk()}>Talk to staff</Button></>}>You need an account so we can send you your quote and track your job. Anything you start here is kept on this device.</StateBlock></div>
-      : d.sentAt ? <div className="mt-10 max-w-[640px]"><StateBlock kind="success" title="Request sent: waiting for quote" action={<><Button onClick={() => go("/my-quotes")}>View my quotes</Button><Button variant="secondary" onClick={() => { clearDraft() }}>Start another request</Button></>}><p className="mb-2"><Tag size="S" tone="solid">Waiting for quote</Tag></p>We sent an email to {USER.email} to say it arrived. Staff will write your quote and send you the link by email and WhatsApp.</StateBlock></div>
+      : d.sentAt ? <div className="mt-10 max-w-[640px]"><StateBlock kind="success" title="Request sent: waiting for quote" action={<><Button onClick={() => go("/my-quotes")}>View my quotes</Button><Button variant="secondary" onClick={() => { clearDraft() }}>Start another request</Button></>}><p className="mb-2"><Tag size="S" tone="solid">Waiting for quote</Tag></p>We sent an email to {USER.email} to say it arrived. Staff will write your quote and send you the link by email, and by WhatsApp or SMS when we can.</StateBlock></div>
       : (
         <>
           <div className="mt-6 flex flex-wrap items-center gap-2 border-y border-border py-3">

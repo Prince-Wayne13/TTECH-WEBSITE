@@ -8,13 +8,13 @@ export const img = (path: string) => import.meta.env.BASE_URL + "images/" + path
 export const SHOP = {
   name: "T-Tech Suppliers & General Dealers Ltd",
   short: "T-Tech",
-  phone: "+265 000 000 000" + PH,
-  phoneTel: "+265000000000",
-  whatsappNumber: "265000000000", // PLACEHOLDER
-  whatsappShow: "+265 000 000 000" + PH,
+  phone: "+265 988 231 291",
+  phoneTel: "+265988231291",
+  whatsappNumber: "265988231291",
+  whatsappShow: "+265 988 231 291",
   email: "hello@ttech.example" + PH,
-  address: "Shop address, Lilongwe" + PH,
-  mapUrl: "https://maps.google.com/?q=T-Tech+Suppliers",
+  address: "Citymall, Standard Bank corridor, Room 5 on the left, Lilongwe",
+  mapUrl: "https://maps.google.com/?q=City+Mall+Lilongwe",
   hours: [
     { days: "Monday to Friday", time: "08:00 to 17:00" + PH },
     { days: "Saturday", time: "08:00 to 13:00" + PH },
@@ -67,7 +67,6 @@ export const PAY_STEPS = [
   { id: "read", label: "Read" },
   { id: "agree", label: "Agree" },
   { id: "pay", label: "Pay 50%" },
-  { id: "send", label: "Send" },
 ]
 export const ORDER_FLOW = ["Quote sent", "Awaiting payment", "Artwork review", "In production", "Ready", "Completed"] as const
 
@@ -78,14 +77,21 @@ export const ARTWORK_RULES_COMMON = [
   "Colours: screens look different from print. Colours can change a little." + PH,
   "Margins: keep words and logos away from the edge so nothing is cut off." + PH,
 ]
-export const VOICE_LIMITS = { maxSeconds: 120, maxMB: 5, note: "Placeholder limits. The business has not set them." }
+/** Voice notes: Opus at 24 kbps is about 180 KB a minute. 2 min a note, 4 min and 4 notes a product. */
+export const VOICE_LIMITS = { maxSeconds: 120, totalSeconds: 240, maxNotes: 4, bitrate: 24000, warnNoteSeconds: 15, warnTotalSeconds: 30, maxMB: 5 }
+export const NOT_SURE = "unsure"
+export const NEEDS_CONFIRMING = "Needs confirming"
+/** Sample staff logins for the design review. The real site uses a secure sign-in. */
+export const STAFF_LOGINS: Record<string, string> = { "prince@ttech.example": "Prince", "galf@ttech.example": "Galf" }
 export const METHODS = [
-  { id: "cash", label: "Cash", blurb: "Pay at the shop. Staff approve your payment.", proof: false,
-    lines: ["Pay the 50% deposit at the shop during opening hours.", "Staff approve it on the website. You do not need to upload a picture."] },
-  { id: "bank", label: "Bank transfer", blurb: "Upload a picture of your proof of payment.", proof: true,
-    lines: ["Bank: Bank name" + PH, "Account name: Account name" + PH, "Account number: 0000000000" + PH, "Use your quote number as the reference."] },
-  { id: "mobile", label: "Mobile money", blurb: "Upload a picture of your proof of payment.", proof: true,
-    lines: ["Service: Mobile money service" + PH, "Number: 0000 000 000" + PH, "Name on the number: Account name" + PH, "Use your quote number as the reference."] },
+  { id: "airtel", label: "Airtel Money", blurb: "Pay with your Airtel Money number.", online: true, phone: true,
+    lines: ["We send a payment request to your phone through PayChangu.", "Approve it with your PIN. We confirm the payment straight away."] },
+  { id: "tnm", label: "TNM Mpamba", blurb: "Pay with your TNM Mpamba number.", online: true, phone: true,
+    lines: ["We send a payment request to your phone through PayChangu.", "Approve it with your PIN. We confirm the payment straight away."] },
+  { id: "card", label: "Bank card", blurb: "Visa or Mastercard on the PayChangu page.", online: true, phone: false,
+    lines: ["You go to the secure PayChangu page to enter your card.", "We never see your card details."] },
+  { id: "cash", label: "Cash at the shop", blurb: "Pay at the shop. Staff record it.", online: false, phone: false,
+    lines: ["Pay at the shop during opening hours.", "Staff record the payment on the website, then your order is created."] },
 ] as const
 export const MESSAGE_CARDS = [
   { id: "change", title: "Change my order or quote", desc: "Tell us what to change." },

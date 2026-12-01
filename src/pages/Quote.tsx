@@ -5,7 +5,7 @@ import { Button, Check, Skeleton, StateBlock, Tag, SectionTitle, useAsync } from
 import { Icon } from "../ui/icons"
 import { ActionCard } from "../components/blocks"
 import { BranchMenu } from "../components/BranchMenu"
-import { PaymentPicker, ProofUpload, payLabel, payNext, useProof } from "../components/payment"
+import { PayNow } from "../components/payment"
 import { SummaryPanel, totals } from "../components/summary"
 import { TERMS } from "../modals"
 import { PAY_STEPS, SHOP, SKELETONS, waLink } from "../data/config"
@@ -20,8 +20,7 @@ const scroll = (id: string) => document.getElementById("sec-" + id)?.scrollIntoV
 export default function QuotePage() {
   const r = useRoute(); const id = r.segs[1] ?? "q-sent"; const { signedIn } = useSession(); const pv = usePreview()
   const q = useAsync(() => api.quote(id), [id, pv.pageState])
-  const [agreed, setAgreed] = useState(false); const [method, setMethod] = useState<Method | "">(""); const [busy, setBusy] = useState(false); const [local, setLocal] = useState<{ tag?: QuoteTag; at?: string }>({}); const [tried, setTried] = useState(false); const [err, setErr] = useState("")
-  const proof = useProof("dep-" + id)
+  const [agreed, setAgreed] = useState(false); const [local, setLocal] = useState<{ tag?: QuoteTag; at?: string; stage?: "checking" | "approved" | "proof_rejected" }>({}); const [tried, setTried] = useState(false)
   if (!signedIn) return <Shell><StateBlock kind="info" title="Sign in to see your quote" action={<Button onClick={() => openModal("auth", { returnTo: location.hash.slice(1) })}>Register or sign in</Button>}>Quotes are private. Sign in with the account you used to ask for the quote.</StateBlock></Shell>
   if (q.status === "loading") return <Shell><Skeleton layout={SKELETONS.quote} label="Loading your quote" /></Shell>
   if (q.status === "error") return <Shell><StateBlock kind="error" title="We could not load your quote" action={<Button variant="secondary" icon="refresh" onClick={q.retry}>Try again</Button>}>{q.error} If it keeps happening, message us on WhatsApp.</StateBlock></Shell>
@@ -34,12 +33,10 @@ export default function QuotePage() {
   const transport = fulfil === "delivery" ? (base.transport ?? 15000) : 0
   const t = totals(full.lines, transport)
   const expiresAt = base.expiresAt ?? new Date(Date.now() + 13 * 864e5).toISOString()
-  const stage = local.tag === "Accepted" ? "checking" : pv.acceptedStage !== "auto" ? pv.acceptedStage : base.acceptance?.stage ?? "checking"
+  const stage = local.stage ?? (pv.acceptedStage !== "auto" ? pv.acceptedStage : base.acceptance?.stage ?? "checking")
   const acc = { at: local.at ?? base.acceptance?.at ?? new Date().toISOString(), name: USER.name }
-  const needsProof = method === "bank" || method === "mobile"
-  const missing = [!agreed && "tick the terms", !method && "choose how you will pay", needsProof && !proof.proof && "add your proof picture"].filter(Boolean) as string[]
-  const active = !agreed ? "agree" : !method || (needsProof && !proof.proof) ? "pay" : "send"
-  const ok = async () => { setTried(true); if (missing.length) return; setBusy(true); setErr(""); try { await api.pay(); setLocal({ tag: "Accepted", at: new Date().toISOString() }) } catch { setErr("We could not send that. Your picture and ticks are saved. Try again, or message us on WhatsApp.") } setBusy(false) }
+  const active = !agreed ? "agree" : "pay"
+  const paid = (p: { cash: boolean }) => setLocal({ tag: "Accepted", at: new Date().toISOString(), stage: p.cash ? "checking" : "approved" })
   const msg = () => openModal("message", { kind: "quote", refId: base.ref })
   const tagTone = tag === "Accepted" ? "solid" : tag === "Expired" ? "danger" : "outline"
   const showSummary = !["Draft", "Waiting for quote"].includes(tag)
@@ -47,13 +44,13 @@ export default function QuotePage() {
   const next = (() => {
     switch (tag) {
       case "Draft": return <ActionCard icon="file" title="This request is not sent yet" description="You saved it as a Draft. Finish it and press Send request when you are ready." primary={{ label: "Continue my request", onClick: () => go("/get-a-quote") }} meta={[{ icon: "clock", text: `Saved ${fmtDate(base.createdAt)}` }]} />
-      case "Waiting for quote": return <ActionCard icon="clock" title="Staff are writing your quote" description="We aim to reply within 15 minutes in shop hours. You get a link by email and WhatsApp. Outside shop hours you see our away message." secondary={{ label: "Ask on WhatsApp", href: waLink(`Hello T-Tech, about my request ${base.ref}.`) }} meta={[{ icon: "mail", text: "Confirmation email sent" }]} />
+      case "Waiting for quote": return <ActionCard icon="clock" title="Staff are writing your quote" description="We aim to reply within 15 minutes in shop hours. You get a link by email (and WhatsApp or SMS when we can). Outside shop hours you see our away message." secondary={{ label: "Call the shop", href: `tel:${SHOP.phoneTel}` }} meta={[{ icon: "mail", text: "Confirmation email sent" }]} />
       case "Sent": return <ActionCard icon="receipt" title="Your quote is ready" description="Read it, agree to the terms, pay the 50% deposit, then press OK." meta={[{ icon: "clock", text: `Valid until ${fmtDate(expiresAt)}` }, { icon: "info", text: "Quote " + base.ref }]} />
-      case "Accepted": return stage === "approved" ? <ActionCard icon="check" title="Payment approved: your order is made" description="Your order has its own number and is tied to this quote." primary={{ label: "View order", iconRight: undefined, onClick: () => go("/order/" + (base.orderId ?? "o-1001")) } as any} meta={[{ icon: "clock", text: `Accepted ${fmtDate(acc.at, true)} by ${acc.name}` }]} />
-        : stage === "proof_rejected" ? <ActionCard tone="alert" icon="warn" title="Staff could not read your proof" description="Send the picture again. Make sure the amount, date and reference are clear. Or pay cash at the shop." meta={[{ icon: "clock", text: `Accepted ${fmtDate(acc.at, true)} by ${acc.name}` }]} />
-        : <ActionCard icon="clock" title="Payment being checked" description="An order is made only after staff approve your payment. You get an email when they do." status={<Tag size="S" tone="soft" dot>Checking payment</Tag>} meta={[{ icon: "clock", text: `Accepted ${fmtDate(acc.at, true)} by ${acc.name}` }]} />
+      case "Accepted": return stage === "approved" ? <ActionCard icon="check" title="Payment received: your order is made" description="We checked your payment. Your order has its own number and is tied to this quote." primary={{ label: "View order", iconRight: undefined, onClick: () => go("/order/" + (base.orderId ?? "o-1001")) } as any} meta={[{ icon: "clock", text: `Accepted ${fmtDate(acc.at, true)} by ${acc.name}` }]} />
+        : stage === "proof_rejected" ? <ActionCard tone="alert" icon="warn" title="Your payment did not go through" description="You were not charged. Try again below, or pay cash at the shop." meta={[{ icon: "clock", text: `Accepted ${fmtDate(acc.at, true)} by ${acc.name}` }]} />
+        : <ActionCard icon="clock" title="Waiting for your cash payment" description="Pay at the shop. Staff record it on the website, then your order is made and you get an email." status={<Tag size="S" tone="soft" dot>Waiting for cash</Tag>} meta={[{ icon: "clock", text: `Accepted ${fmtDate(acc.at, true)} by ${acc.name}` }]} />
       case "Expired": return <ActionCard icon="clock" title="This quote has expired" description="Quotes last 14 days. Press Revive and staff check the price first. You cannot accept it until they do." primary={{ label: "Revive this quote", icon: "refresh", onClick: () => openModal("revive", { onConfirm: async () => { await api.revive(); setLocal({ tag: "Checking" }) } }) }} meta={[{ icon: "clock", text: `Expired ${fmtDate(expiresAt)}` }]} />
-      case "Checking": return <ActionCard icon="clock" title="Staff are checking the price" description="This quote cannot be accepted yet. Staff either give it 14 new days, or write you an updated quote. You get an email either way." status={<Tag size="S" tone="soft" dot>Checking</Tag>} secondary={{ label: "Ask on WhatsApp", href: waLink(`Hello T-Tech, about my quote ${base.ref}.`) }} />
+      case "Checking": return <ActionCard icon="clock" title="Staff are checking the price" description="This quote cannot be accepted yet. Staff either give it 14 new days, or write you an updated quote. You get an email either way." status={<Tag size="S" tone="soft" dot>Checking</Tag>} secondary={{ label: "Call the shop", href: `tel:${SHOP.phoneTel}` }} />
     }
   })()
 
@@ -89,21 +86,15 @@ export default function QuotePage() {
                   <div className="mt-3"><Check checked={agreed} onChange={setAgreed} error={tried && !agreed}>I have read and agree to the terms.</Check><p className="ml-[30px] mt-1 text-[12px] text-muted-foreground">Agreeing as {USER.name}. We save the date, time and your name.</p>{tried && !agreed && <p role="alert" className="ml-[30px] mt-1 text-[12px] text-destructive">Tick the box to agree to the terms.</p>}</div>
                 </section>
                 <section id="sec-pay" className="mt-12 scroll-mt-24"><SectionTitle n="03">Pay 50%</SectionTitle>
-                  <p className="mb-3 mt-2 text-[14px] text-muted-foreground">Your deposit is <strong className="text-foreground">{mwk(t.deposit)}</strong>. Work starts after staff approve it.</p>
-                  <PaymentPicker name="pay" method={method} onMethod={setMethod} amount={t.deposit} proof={proof} proofError={tried && needsProof && !proof.proof ? "Add your proof picture before you press OK." : undefined} viewProof={() => openModal("proof", { url: proof.url, name: proof.proof?.name })} />
-                  {tried && !method && <p role="alert" className="mt-2 text-[12px] text-destructive">Choose how you will pay.</p>}
-                </section>
-                <section id="sec-send" className="mt-12 scroll-mt-24"><SectionTitle n="04">Send</SectionTitle>
-                  <Button className="mt-3" size="L" full loading={busy} onClick={ok} aria-disabled={missing.length > 0 || undefined}>{payLabel(method, t.deposit)}</Button>
-                  <p className="mt-2 text-[12px] text-muted-foreground">{missing.length ? `Before you press OK: ${missing.join(", ")}.` : payNext(method)}</p>
-                  {err && <p role="alert" className="mt-2 flex gap-1.5 text-[14px] text-destructive"><Icon name="warn" size={16} className="mt-0.5" />{err}</p>}
+                  <p className="mb-3 mt-2 text-[14px] text-muted-foreground">Your deposit is <strong className="text-foreground">{mwk(t.deposit)}</strong>. Pay with Airtel Money, TNM Mpamba or a bank card. We confirm it straight away and make your order.</p>
+                  <PayNow kind="deposit" refKey={id} amount={t.deposit} blocked={agreed ? "" : "Tick the terms above first."} onPaid={paid} />
                 </section>
               </>)}
-              {tag === "Accepted" && stage === "proof_rejected" && <section className="mt-10"><SectionTitle>Send your proof again</SectionTitle><ProofUpload p={proof} onView={() => openModal("proof", { url: proof.url, name: proof.proof?.name })} /><Button className="mt-3" disabled={!proof.proof} onClick={() => setLocal({ ...local, tag: "Accepted" })}>Send for checking</Button></section>}
+              {tag === "Accepted" && stage === "proof_rejected" && <section className="mt-10"><SectionTitle>Try the payment again</SectionTitle><div className="mt-3"><PayNow kind="deposit" refKey={id + "-retry"} amount={t.deposit} onPaid={paid} /></div></section>}
               {tag === "Accepted" && <section className="mt-10 border border-border bg-card p-5 text-[14px]"><h3 className="t-card mb-1">Your agreement</h3><p>Agreed on {fmtDate(acc.at, true)} by {acc.name}.</p></section>}
             </>
           )}
-          {tag !== "Draft" && <div className="mt-12 border-t border-border pt-6"><Button variant="secondary" icon="chat" onClick={msg}>Something is wrong or needs changing</Button><p className="mt-2 text-[12px] text-muted-foreground">Staff reply by email and WhatsApp. A price change means a new quote.</p></div>}
+          {tag !== "Draft" && <div className="mt-12 border-t border-border pt-6"><Button variant="secondary" icon="chat" onClick={msg}>Something is wrong or needs changing</Button><p className="mt-2 text-[12px] text-muted-foreground">We reply by email, and the reply shows here. A price change means a new quote.</p></div>}
         </div>
         {showSummary && <div className="lg:col-span-5"><SummaryPanel lines={full.lines} answers={full.answers} turnaround={full.turnaround} transport={transport} expiresAt={expiresAt} expired={tag === "Expired"} /></div>}
       </div>

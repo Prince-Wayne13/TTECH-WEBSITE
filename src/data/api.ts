@@ -28,6 +28,14 @@ export const api = {
   async sendMessage() { await wait(800); return { ok: true } },
   async callMe() { await wait(700); return { ok: true } },
   async pay() { await wait(900); return { ok: true } },
+  /** Mock of POST /payments/online (PayChangu). The real server verifies with PayChangu, then creates the order on a verified deposit. A number ending 0000 always fails. */
+  async payOnline(a: { method: "airtel" | "tnm" | "card"; amount: number; phone?: string; kind: "deposit" | "balance"; ref: string }) {
+    await wait(1800)
+    if (preview.get().payFails || (a.phone ?? "").endsWith("0000")) throw new Error("The payment did not go through. You were not charged. Check your balance and try again, or pay cash at the shop.")
+    return { status: "verified" as const, reference: "PC-" + Math.random().toString(36).slice(2, 8).toUpperCase(), orderCreated: a.kind === "deposit" }
+  },
+  /** Mock of POST /payments/cash-intent. Staff record the cash in the Inbox. */
+  async payCash(_a: { amount: number; kind: "deposit" | "balance"; ref: string }) { await wait(600); return { status: "awaiting_shop" as const } },
   async revive() { await wait(700); return { ok: true } },
   async auth() { await wait(700); return { ok: true } },
 }

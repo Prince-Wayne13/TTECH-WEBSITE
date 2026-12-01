@@ -9,7 +9,8 @@ export type Glyph = "banner" | "sticker" | "tshirt" | "card" | "large"
 
 export type QuestionOption = { value: string; label: string; hint?: string; css?: string; pattern?: "smooth" | "mesh" | "weave"; wcm?: number; hcm?: number }
 export type Question = { id: string; label: string; type: "swatch" | "size" | "choice" | "number" | "text"; options?: QuestionOption[]; help?: string; required?: boolean; min?: number; unit?: string; materialPicker?: boolean }
-export type Product = { id: ProductId; name: string; short: string; blurb: string; turnaround: string; glyph: Glyph; image?: string; imageAlt?: string; questions: Question[]; artworkRules: string[] }
+export type ProductType = { id: string; label: string; hint: string; questions: Question[] }
+export type Product = { id: ProductId; name: string; short: string; blurb: string; turnaround: string; glyph: Glyph; image?: string; imageAlt?: string; types: ProductType[]; artworkRules: string[] }
 
 export type PortfolioItem = { id: string; title: string; product: ProductId; date: string; tone: number; imageUrl?: string; imageAlt?: string; privacyChecked: boolean }
 
@@ -36,21 +37,23 @@ export type Order = {
   depositApproved: boolean; artworkApproved: boolean; messages: Message[]
 }
 
-export type Method = "cash" | "bank" | "mobile"
+export type Method = "cash" | "airtel" | "tnm" | "card" | "bank" | "mobile"
 export type MessageTopic = "change" | "mistake" | "complaint" | "suggestion" | "question" | "other"
 export type FileRec = { id: string; name: string; size: number; type: string; progress: number; state: "uploading" | "done" | "failed"; error?: string }
 export type VoiceRec = { id: string; ms: number; mime: string; source: "recorded" | "attached" }
-export type DraftItem = { id: string; product: ProductId; liked: string[]; answers: Record<string, string | number>; files: FileRec[]; description: string; questions: string; voice: { description?: VoiceRec; questions?: VoiceRec } }
+/** Voice notes by box ("description", "questions"). Older drafts stored one note per box, so readers must accept both. */
+export type VoiceMap = Record<string, VoiceRec[] | VoiceRec | undefined>
+export type DraftItem = { id: string; product: ProductId; kind?: string; liked: string[]; answers: Record<string, string | number>; files: FileRec[]; description: string; questions: string; voice: VoiceMap }
 
 /* ---------------- Staff area (admin) ---------------- */
-export type AdminItem = { id: string; product: ProductId; name: string; qty: string; answers: { q: string; a: string }[]; liked: { title: string; src: string }[]; files: { name: string; size: number }[]; description: string; voiceMs?: number; questions: string }
+export type AdminItem = { id: string; product: ProductId; kind?: string; name: string; qty: string; answers: { q: string; a: string }[]; liked: { title: string; src: string }[]; files: { name: string; size: number }[]; description: string; voiceMs?: number; questions: string }
 export type AdminRequest = {
   id: string; ref: string; state: "new" | "waiting" | "revive"; receivedAt: string
   customer: { name: string; phone: string; email: string }; callMe?: boolean
   items: AdminItem[]; fulfilment: "collection" | "delivery"; delivery?: { address: string; recipient: string; phone: string; notes: string }
   deadline?: string; instructions: string
 }
-export type AdminPayment = { id: string; ref: string; customer: string; kind: "deposit" | "balance"; amount: number; method: Method; submittedAt: string; hasProof: boolean; state: "pending" | "approved" | "rejected"; log: string[] }
+export type AdminPayment = { id: string; ref: string; customer: string; kind: "deposit" | "balance"; amount: number; method: Method; submittedAt: string; hasProof: boolean; reference?: string; state: "pending" | "approved" | "rejected"; log: string[] }
 export type AdminThreadMsg = { from: "customer" | "staff"; at: string; text: string }
 export type AdminMessage = { id: string; customer: string; refLabel: string; refPath: string; topic: string; at: string; voice?: boolean; thread: AdminThreadMsg[]; replied: boolean }
 export type AdminRevive = { id: string; quoteRef: string; quotePath: string; customer: string; expiredAt: string; requestedAt: string; total: number; state: "checking" | "reactivated" | "updating" }

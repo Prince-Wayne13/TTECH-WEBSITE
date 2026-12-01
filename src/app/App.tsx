@@ -12,6 +12,8 @@ import OrderPage from "../pages/Order"
 import Placeholder from "../pages/Placeholder"
 import MyJobs from "../pages/MyJobs"
 import HowToOrder from "../pages/HowToOrder"
+import SignIn from "../pages/SignIn"
+import { BackBar } from "../components/BackBar"
 import AdminDashboard from "../pages/admin/Dashboard"
 import AdminQuote from "../pages/admin/QuoteWorkbench"
 import AdminInbox from "../pages/admin/Inbox"
@@ -23,12 +25,12 @@ export default function App() {
   useEffect(() => { settleInterrupted() }, [])
   useEffect(() => { window.scrollTo(0, 0); document.getElementById("hero-title")?.focus({ preventScroll: true }) }, [r.path])
   const k = r.segs[0] ?? ""
-  const page = k === "" ? <Home /> : k === "get-a-quote" ? <GetQuote /> : k === "quote" ? <QuotePage /> : k === "order" ? <OrderPage /> : k === "components" ? <ComponentSheet /> : k === "my-quotes" || k === "my-orders" ? <MyJobs /> : k === "how-to-order" ? <HowToOrder /> : k === "admin" ? (r.segs[1] === "quote" ? <AdminQuote /> : r.segs[1] === "inbox" ? <AdminInbox /> : <AdminDashboard />) : <Placeholder />
+  const page = k === "" ? <Home /> : k === "sign-in" ? <SignIn /> : k === "get-a-quote" ? <GetQuote /> : k === "quote" ? <QuotePage /> : k === "order" ? <OrderPage /> : k === "components" ? <ComponentSheet /> : k === "my-quotes" || k === "my-orders" ? <MyJobs /> : k === "how-to-order" ? <HowToOrder /> : k === "admin" ? (r.segs[1] === "quote" ? <AdminQuote /> : r.segs[1] === "inbox" ? <AdminInbox /> : <AdminDashboard />) : <Placeholder />
   return (
     <>
       <div id="app" className="min-h-dvh pb-[56px] md:pb-0">
         <a href="#main" className="sr-only z-[90] bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
-        <TopProgress />{k === "admin" ? page : <><PillNav />{page}<Footer /></>}<PreviewPanel />
+        <TopProgress />{k === "admin" ? page : <><PillNav /><BackBar />{page}<Footer /></>}<PreviewPanel />
       </div>
       <ModalHost />
     </>

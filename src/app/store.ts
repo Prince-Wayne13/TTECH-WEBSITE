@@ -2,6 +2,7 @@ import { createStore, useStore } from "../lib/store"
 import type { DraftItem, FileRec, QuoteTag, OrderStatus, PaymentStatus } from "../data/contract"
 import { idbDel } from "../lib/idb"
 import { uid } from "../lib/cx"
+import { voiceNotes } from "../lib/voicemap"
 
 /* ---------------- session ---------------- */
 export const session = createStore({ signedIn: false, staff: "" as string, returnTo: "" as string }, "ttech.session")
@@ -21,6 +22,7 @@ export const preview = createStore({
   voice: "auto" as "auto" | "idle" | "listening" | "processing" | "error" | "disabled",
   uploadFails: false,
   sendFails: false,
+  payFails: false,
 })
 export const usePreview = () => useStore(preview)
 
@@ -30,6 +32,7 @@ export const modal = createStore({ current: null as ModalView | null, back: null
 export const useModal = () => useStore(modal)
 let opener: HTMLElement | null = null
 export const openModal = (view: string, props: any = {}) => {
+  if (view === "auth") { location.hash = "/sign-in" + (props.returnTo ? "?next=" + encodeURIComponent(props.returnTo) : ""); return }
   if (!modal.get().current) opener = document.activeElement as HTMLElement
   modal.set({ current: { view, props }, back: null })
 }
@@ -67,11 +70,11 @@ export function addItem(product: DraftItem["product"]) {
 }
 export function removeItem(id: string) {
   const it = draft.get().items.find((i) => i.id === id)
-  it?.files.forEach((f) => idbDel("file:" + f.id)); if (it?.voice.description) idbDel("voice:" + it.voice.description.id); if (it?.voice.questions) idbDel("voice:" + it.voice.questions.id)
+  it?.files.forEach((f) => idbDel("file:" + f.id)); voiceNotes(it?.voice).forEach((n) => idbDel("voice:" + n.id))
   draft.set((d) => { const items = d.items.filter((i) => i.id !== id); return { items, activeId: items.at(-1)?.id ?? null, step: items.length ? d.step : 1, savedAt: new Date().toISOString() } })
 }
 export const setDraft = (p: Partial<Draft>) => { draft.set({ ...p, savedAt: new Date().toISOString() }); void touch }
-export const clearDraft = () => { draft.get().items.forEach((i) => { i.files.forEach((f) => idbDel("file:" + f.id)) }); draft.set({ ...emptyDraft(), savedAt: undefined }) }
+export const clearDraft = () => { draft.get().items.forEach((i) => { i.files.forEach((f) => idbDel("file:" + f.id)) }); draft.set({ ...emptyDraft(), savedAt: undefined, sentAt: undefined, savedToDrafts: undefined }) }
 // A refresh interrupts any upload in flight: say so instead of showing a progress bar that never finishes.
 export const settleInterrupted = () => draft.set((d) => ({ items: d.items.map((i) => ({ ...i, files: i.files.map((f): FileRec => f.state === "uploading" ? { ...f, state: "failed", error: "The upload was interrupted. Your file is still saved here: press Try again." } : f) })) }))
 

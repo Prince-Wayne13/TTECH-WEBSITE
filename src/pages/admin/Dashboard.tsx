@@ -38,7 +38,7 @@ export default function Dashboard() {
             </ul>
           </section>
 
-          <section id="requests" aria-label="Quote requests" className="mt-12 scroll-mt-24">
+          <section id="requests" aria-label="Quote requests" className="mt-12 min-w-0 scroll-mt-24">
             <SectionTitle>Quote requests</SectionTitle><p className="mb-3 mt-1 text-[14px] text-muted-foreground">Open one to write the quote. Oldest first, so nobody waits too long.</p>
             <div className="overflow-x-auto border border-border bg-card"><table className="w-full min-w-[700px] text-left text-[14px]">
               <thead><tr className="border-b border-border text-[12px] text-muted-foreground"><th scope="col" className="px-4 py-3 font-semibold">Request</th><th scope="col" className="px-4 py-3 font-semibold">Customer</th><th scope="col" className="px-4 py-3 font-semibold">Items</th><th scope="col" className="px-4 py-3 font-semibold">Received</th><th scope="col" className="px-4 py-3 font-semibold">State</th><th scope="col" className="px-4 py-3"><span className="sr-only">Open</span></th></tr></thead>
@@ -52,7 +52,7 @@ export default function Dashboard() {
             </table></div>
           </section>
 
-          <section id="production" aria-label="Jobs in production" className="mt-12 scroll-mt-24">
+          <section id="production" aria-label="Jobs in production" className="mt-12 min-w-0 scroll-mt-24">
             <SectionTitle>Jobs in progress</SectionTitle>
             <div className="mt-3 overflow-x-auto border border-border bg-card"><table className="w-full min-w-[700px] text-left text-[14px]">
               <thead><tr className="border-b border-border text-[12px] text-muted-foreground"><th scope="col" className="px-4 py-3 font-semibold">Order</th><th scope="col" className="px-4 py-3 font-semibold">Customer</th><th scope="col" className="px-4 py-3 font-semibold">What</th><th scope="col" className="px-4 py-3 font-semibold">Status</th><th scope="col" className="px-4 py-3 font-semibold">Payment</th><th scope="col" className="px-4 py-3 font-semibold">Finish</th></tr></thead>

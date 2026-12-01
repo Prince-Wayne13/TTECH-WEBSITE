@@ -10,7 +10,7 @@ import { go, useRoute } from "../../app/router"
 import type { AdminArtwork, AdminData, AdminMessage, AdminPayment, AdminRevive } from "../../data/contract"
 
 type Tab = "payments" | "messages" | "revive" | "artwork"
-const METHOD = { cash: "Cash", bank: "Bank transfer", mobile: "Mobile money" } as const
+const METHOD = { cash: "Cash at the shop", airtel: "Airtel Money", tnm: "TNM Mpamba", card: "Bank card", bank: "Bank transfer", mobile: "Mobile money" } as const
 const stamp = (who: string, what: string) => `${who} ${what} on ${fmtDate(new Date(), true)}`
 
 /** Two-pane list: items on the left, the open one on the right. On a phone the open one shows below the list. */
@@ -26,28 +26,25 @@ function Panes<T extends { id: string }>({ items, sel, setSel, row, children, em
 const Log = ({ lines }: { lines: string[] }) => lines.length ? <div className="mt-5 border-t border-border pt-4"><p className="mb-2 text-[12px] font-semibold text-muted-foreground">Recorded</p><ul className="space-y-1 text-[13px]">{lines.map((l, i) => <li key={i} className="flex gap-2"><Icon name="check" size={14} className="mt-0.5 shrink-0" />{l}</li>)}</ul></div> : null
 
 function Payments({ init }: { init: AdminPayment[] }) {
-  const staff = useStaff(); const [list, setList] = useState(init); const [sel, setSel] = useState(init[0]?.id ?? ""); const [why, setWhy] = useState(""); const [busy, setBusy] = useState(""); const file = useRef<HTMLInputElement>(null)
+  const staff = useStaff(); const [list, setList] = useState(init); const [sel, setSel] = useState(init[0]?.id ?? ""); const [why, setWhy] = useState(""); const [busy, setBusy] = useState("")
   const p = list.find((x) => x.id === sel) ?? list[0]; const patch = (fn: (p: AdminPayment) => AdminPayment) => setList((l) => l.map((x) => (x.id === p.id ? fn(x) : x)))
   const run = async (k: string, fn: () => void) => { setBusy(k); await api.staffAction(); fn(); setBusy("") }
-  const needsProof = p && p.method !== "cash" && !p.hasProof
+  const cash = p?.method === "cash"
   return (
-    <Panes items={list} sel={p?.id ?? ""} setSel={(id) => { setSel(id); setWhy("") }} empty={<StateBlock kind="empty" title="No payments waiting">Nothing to approve right now.</StateBlock>}
-      row={(t) => <><span className="flex items-center justify-between gap-3"><span className="t-card mono">{t.ref}</span><Tag size="S" tone={t.state === "pending" ? "solid" : t.state === "approved" ? "outline" : "danger"}>{t.state === "pending" ? "To approve" : t.state === "approved" ? "Approved" : "Rejected"}</Tag></span><span className="mt-1 block text-[14px]">{t.customer} · {t.kind === "deposit" ? "50% deposit" : "Other 50%"}</span><span className="block text-[12px] text-muted-foreground">{mwk(t.amount)} · {METHOD[t.method]} · {fmtDate(t.submittedAt, true)}</span></>}>
+    <Panes items={list} sel={p?.id ?? ""} setSel={(id) => { setSel(id); setWhy("") }} empty={<StateBlock kind="empty" title="No payments yet">Online payments appear here once they are verified. Cash waits here until you record it.</StateBlock>}
+      row={(t) => <><span className="flex items-center justify-between gap-3"><span className="t-card mono">{t.ref}</span><Tag size="S" tone={t.state === "pending" ? "solid" : t.state === "approved" ? "outline" : "danger"}>{t.state === "pending" ? "Cash to record" : t.state === "approved" ? "Paid" : "Failed"}</Tag></span><span className="mt-1 block text-[14px]">{t.customer} · {t.kind === "deposit" ? "50% deposit" : "Other 50%"}</span><span className="block text-[12px] text-muted-foreground">{mwk(t.amount)} · {METHOD[t.method]} · {fmtDate(t.submittedAt, true)}</span></>}>
       {p && <div className="border border-border bg-card p-6 text-[14px]">
         <div className="flex flex-wrap items-center gap-3"><h2 className="t-section">{p.ref}: {p.kind === "deposit" ? "50% deposit" : "the other 50%"}</h2><Tag size="S" tone="soft">{METHOD[p.method]}</Tag></div>
-        <dl className="mt-4 grid grid-cols-3 gap-4"><div><dt className="text-[12px] text-muted-foreground">Customer</dt><dd className="font-semibold">{p.customer}</dd></div><div><dt className="text-[12px] text-muted-foreground">Amount</dt><dd className="font-semibold tabular-nums">{mwk(p.amount)}</dd></div><div><dt className="text-[12px] text-muted-foreground">Sent</dt><dd className="font-semibold">{fmtDate(p.submittedAt, true)}</dd></div></dl>
+        <dl className="mt-4 grid grid-cols-3 gap-4"><div><dt className="text-[12px] text-muted-foreground">Customer</dt><dd className="font-semibold">{p.customer}</dd></div><div><dt className="text-[12px] text-muted-foreground">Amount</dt><dd className="font-semibold tabular-nums">{mwk(p.amount)}</dd></div><div><dt className="text-[12px] text-muted-foreground">{p.reference ? "PayChangu reference" : "Sent"}</dt><dd className="font-semibold">{p.reference ?? fmtDate(p.submittedAt, true)}</dd></div></dl>
         <div className="mt-5 border-t border-border pt-4">
-          {p.method === "cash" ? <p className="flex gap-2"><Icon name="info" size={16} className="mt-0.5 shrink-0" />Cash: you approve it after taking the money. No picture is needed.</p>
-            : p.hasProof ? <div className="flex items-center gap-3 border border-border bg-muted p-3"><div className="size-20 shrink-0 border border-border"><Visual glyph="receipt" label={false} alt="Proof of payment, sample picture" crop={false} /></div><div><p className="font-semibold">Proof of payment attached</p><p className="text-[12px] text-muted-foreground">Check the amount, the reference ({p.ref}) and the date before you approve.</p></div></div>
-            : <div role="alert" className="border border-destructive/60 p-3"><p className="flex items-center gap-2 font-semibold text-destructive"><Icon name="warn" size={16} />No picture of the proof yet</p><p className="mt-1 text-muted-foreground">Many customers do not come back to upload the second payment. You can upload it for them. The website records that you did.</p>
-              <input ref={file} type="file" accept="image/*,.pdf" className="sr-only" aria-label="Choose the proof picture" onChange={(e) => { if (e.target.files?.[0]) patch((x) => ({ ...x, hasProof: true, log: [...x.log, stamp(staff, `uploaded the proof for ${x.customer} on their behalf`)] })) }} />
-              <Button className="mt-3" size="M" variant="secondary" icon="upload" onClick={() => file.current?.click()}>Upload proof for the customer</Button></div>}
+          {cash ? <p className="flex gap-2"><Icon name="info" size={16} className="mt-0.5 shrink-0" />Cash at the shop: take the money first, then press Record cash payment. There is no picture to check.</p>
+            : p.state === "approved" ? <p className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0" />Verified by PayChangu. Nothing to do. {p.kind === "deposit" ? "The order was created automatically." : "If this made the order paid in full, the customer can collect."}</p>
+            : <p className="flex gap-2 text-destructive"><Icon name="warn" size={16} className="mt-0.5 shrink-0" />The payment did not go through. The customer was not charged and was told. Nothing to do unless they call you.</p>}
         </div>
         {p.state === "pending" ? <div className="mt-5 space-y-4 border-t border-border pt-4">
-          <div className="flex flex-wrap gap-3"><Button icon="check" loading={busy === "ok"} disabled={!!needsProof} onClick={() => run("ok", () => patch((x) => ({ ...x, state: "approved", log: [...x.log, stamp(staff, `approved the ${x.kind === "deposit" ? "deposit" : "second payment"}`)] })))}>Approve payment</Button></div>
-          {needsProof && <p className="text-[12px] text-muted-foreground">Bank and mobile money need a picture before you can approve.</p>}
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><Input label="Reason, if you reject it" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="For example: the amount is too low" /><Button variant="danger" disabled={why.trim().length < 3} loading={busy === "no"} onClick={() => run("no", () => patch((x) => ({ ...x, state: "rejected", log: [...x.log, stamp(staff, `rejected it: ${why.trim()}`)] })))}>Reject</Button></div>
-        </div> : <p className="mt-5 flex gap-2 border-t border-border pt-4 font-semibold"><Icon name={p.state === "approved" ? "check" : "x"} size={16} className="mt-0.5" />{p.state === "approved" ? (p.kind === "deposit" ? "Approved. The order is created and work can start." : "Approved. If this makes the order paid in full, the customer can collect.") : "Rejected. The customer is told why and can send a new proof."}</p>}
+          <div className="flex flex-wrap gap-3"><Button icon="check" loading={busy === "ok"} onClick={() => run("ok", () => patch((x) => ({ ...x, state: "approved", log: [...x.log, stamp(staff, `recorded the cash for the ${x.kind === "deposit" ? "deposit" : "second payment"}`)] })))}>Record cash payment</Button></div>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><Input label="Reason, if the customer did not pay" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="For example: the customer did not come" /><Button variant="danger" disabled={why.trim().length < 3} loading={busy === "no"} onClick={() => run("no", () => patch((x) => ({ ...x, state: "rejected", log: [...x.log, stamp(staff, `cancelled the cash payment: ${why.trim()}`)] })))}>Cancel it</Button></div>
+        </div> : <p className="mt-5 flex gap-2 border-t border-border pt-4 font-semibold"><Icon name={p.state === "approved" ? "check" : "x"} size={16} className="mt-0.5" />{p.state === "approved" ? (p.kind === "deposit" ? "Paid. The order is created and work can start." : "Paid. If this makes the order paid in full, the customer can collect.") : "Not paid. The customer can try again."}</p>}
         <Log lines={p.log} />
       </div>}
     </Panes>
@@ -66,7 +63,7 @@ function Messages({ init }: { init: AdminMessage[] }) {
         <p className="mt-1 text-[12px] text-muted-foreground">From {m.customer} · <a className="underline underline-offset-4" href={"#" + m.refPath}>Open it as the customer sees it</a></p>
         <ul className="mt-4 space-y-3">{m.thread.map((t, i) => <li key={i} className={cx("max-w-[520px] border p-3.5", t.from === "staff" ? "ml-auto border-border bg-muted" : "border-border bg-card")}><p className="mb-1 text-[12px] text-muted-foreground"><strong className="text-foreground">{t.from === "staff" ? "T-Tech staff" : m.customer}</strong> · {fmtDate(t.at, true)}</p><p>{t.text}</p></li>)}</ul>
         <div className="mt-5 border-t border-border pt-4">
-          <Textarea label="Your reply" value={text} onChange={(e) => setText(e.target.value)} rows={3} hint="The customer is told by email and WhatsApp, and the reply shows under their quote or order." />
+          <Textarea label="Your reply" value={text} onChange={(e) => setText(e.target.value)} rows={3} hint="The customer is told by email (and WhatsApp or SMS when we can), and the reply shows under their quote or order." />
           <div className="mt-3 flex flex-wrap items-center gap-3"><Button iconRight="arrowRight" loading={busy} disabled={text.trim().length < 2} onClick={send}>Send reply</Button><p className="text-[12px] text-muted-foreground">If this changes the price, write a new quote instead. You are replying as {staff}.</p></div>
         </div>
       </div>}
@@ -110,7 +107,7 @@ function Artwork({ init }: { init: AdminArtwork[] }) {
         {a.state === "in review" || a.state === "needs correction" ? <div className="mt-5 space-y-4 border-t border-border pt-4">
           <div className="flex flex-wrap gap-3"><Button icon="check" loading={busy === "approved"} onClick={() => act("approved", `approved the artwork ${a.file}`)}>Approve artwork</Button></div>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end"><Input label="What is wrong with the file?" value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: blurry at this size" /><Button variant="secondary" disabled={note.trim().length < 3} loading={busy === "needs correction"} onClick={() => act("needs correction", `asked the customer for a better file: ${note.trim()}`, note.trim())}>Ask for a better file</Button><Button variant="danger" disabled={note.trim().length < 3} loading={busy === "rejected"} onClick={() => act("rejected", `rejected the artwork: ${note.trim()}`, note.trim())}>Reject</Button></div>
-          <p className="text-[12px] text-muted-foreground">Asking for a better file is free. Call or WhatsApp the customer too.</p>
+          <p className="text-[12px] text-muted-foreground">Asking for a better file is free. Call the customer too.</p>
         </div> : <p className="mt-5 flex gap-2 border-t border-border pt-4 font-semibold"><Icon name={a.state === "approved" ? "check" : "x"} size={16} className="mt-0.5" />{a.state === "approved" ? "Approved. When the deposit is also approved, the job can go to production." : "Rejected. The customer is told and can upload another file."}</p>}
         <Log lines={log[a.id] ? [log[a.id]] : []} />
       </div>}
@@ -127,7 +124,7 @@ export default function Inbox() {
     <AdminShell counts={d ? { inbox: counts.payments + counts.messages + counts.revive + counts.artwork } : undefined}>
       <p className="eyebrow mb-2">Staff area · sample data</p>
       <h1 id="hero-title" tabIndex={-1} className="display">Inbox</h1>
-      <p className="mt-3 max-w-[620px] text-[16px] text-muted-foreground">Payments to approve, customer messages, revive requests and artwork to check. Every action is recorded with your name and the time.</p>
+      <p className="mt-3 max-w-[620px] text-[16px] text-muted-foreground">Cash to record, verified payments, customer messages, revive requests and artwork to check. Every action is recorded with your name and the time.</p>
       <div role="tablist" aria-label="Inbox" className="mt-6 flex flex-wrap gap-2">{TABS.map(([id, l]) => <a key={id} role="tab" aria-selected={tab === id} href={`#/admin/inbox?tab=${id}`} className={cx("hit inline-flex h-9 items-center gap-2 rounded-ctl border px-4 text-[14px] font-semibold", tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground/60")}>{l}{counts[id] > 0 && <span className={cx("grid h-5 min-w-5 place-items-center rounded-ctl px-1 text-[11px]", tab === id ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground")}>{counts[id]}</span>}</a>)}</div>
       <div className="mt-8">
         {q.status === "loading" ? <Skeleton layout={SKELETONS.order} label="Loading the inbox" />

@@ -55,7 +55,7 @@ export function HeroBanner({ eyebrow, title, text, primary, secondary, cards }: 
             <p className="mt-5 max-w-[520px] text-[16px] leading-relaxed text-muted-foreground text-pretty">{text}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button size="L" iconRight="arrowRight" onClick={primary.onClick}>{primary.label}</Button>
-              <Button as="a" size="L" variant="secondary" href={secondary.href} target="_blank" rel="noreferrer"><WhatsAppIcon size={20} />{secondary.label}</Button>
+              <Button as="a" size="L" variant="secondary" href={secondary.href} {...(secondary.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}><Icon name="phone" size={20} />{secondary.label}</Button>
             </div>
           </div>
           <div className="lg:col-span-5"><ProofStack /></div>
@@ -108,7 +108,7 @@ export function ProductCarousel({ products, loading, error, onRetry, onRequest }
       <Band kind="grid" tone="stone" cover={86} side="right" className="car py-8">
         {error ? <div className="wrap relative"><StateBlock kind="error" title="We could not load the products" action={<Button variant="secondary" size="M" icon="refresh" onClick={onRetry}>Try again</Button>}>{error}</StateBlock></div>
           : loading ? <div className="car-track">{[0, 1, 2, 3].map((i) => <div key={i} className="car-card skel rounded-ctl" />)}</div>
-          : products.length === 0 ? <div className="wrap relative"><StateBlock kind="empty" title="No products to show yet">Products appear here once they are added. You can still ask for a quote on WhatsApp.</StateBlock></div>
+          : products.length === 0 ? <div className="wrap relative"><StateBlock kind="empty" title="No products to show yet">Products appear here once they are added. You can still ask for a quote on the phone.</StateBlock></div>
           : (
             <div ref={track} onScroll={onScroll} className="car-track" tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Launch products">
               {products.map((p, i) => (
@@ -176,7 +176,7 @@ export function ProjectGrid({ items, loading, error, onRetry, onOpen, selectedId
       <p className="sr-only" role="status" aria-live="polite">{loading ? "Loading projects" : `${shown.length} projects shown`}</p>
       {error ? <StateBlock kind="error" title="We could not load the portfolio" action={<Button variant="secondary" size="M" icon="refresh" onClick={onRetry}>Try again</Button>}>{error}</StateBlock>
         : loading ? <Skeleton layout={SKELETONS.grid.slice(1)} label="Loading projects" />
-        : items.length === 0 ? <StateBlock kind="empty" title="No finished work to show yet">Photos of past jobs will appear here soon. Ask us on WhatsApp if you would like to see examples now.</StateBlock>
+        : items.length === 0 ? <StateBlock kind="empty" title="No finished work to show yet">Photos of past jobs will appear here soon. Call us if you would like to see examples now.</StateBlock>
         : shown.length === 0 ? <StateBlock kind="empty" title="Nothing matches that" action={<Button variant="secondary" size="M" onClick={clear}>Clear filters</Button>}>Try another word, or choose All work.</StateBlock>
         : (
           <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -192,7 +192,7 @@ export function ProjectGrid({ items, loading, error, onRetry, onOpen, selectedId
 /* ---------------- Slide viewer (past-work slideshow and viewer) ---------------- */
 export function SlideViewer({ items, index, setIndex, liked, onLike }: { items: PortfolioItem[]; index: number; setIndex: (i: number) => void; liked?: string[]; onLike?: (id: string) => void }) {
   const it = items[index]; const n = items.length
-  if (!it) return <StateBlock kind="empty" title="No past work for this product yet">Photos are on their way. You can skip this step, or ask staff to show you examples on WhatsApp.</StateBlock>
+  if (!it) return <StateBlock kind="empty" title="No past work for this product yet">Photos are on their way. You can skip this step, or call us and ask for examples.</StateBlock>
   const p = PRODUCTS.find((x) => x.id === it.product)!; const on = liked?.includes(it.id)
   return (
     <div onKeyDown={(e) => { if (e.key === "ArrowRight") setIndex((index + 1) % n); if (e.key === "ArrowLeft") setIndex((index - 1 + n) % n) }}>
@@ -216,7 +216,6 @@ export function ContactShortcuts() {
   const cell = "flex min-h-[112px] flex-col gap-2 bg-card p-5 transition-colors hover:bg-muted"
   const items: { icon: ReactNode; label: string; value: string; href?: string; ext?: boolean }[] = [
     { icon: <Icon name="phone" size={20} />, label: "Call us", value: SHOP.phone, href: `tel:${SHOP.phoneTel}` },
-    { icon: <WhatsAppIcon size={20} />, label: "WhatsApp", value: SHOP.whatsappShow, href: waLink("Hello T-Tech, I need help."), ext: true },
     { icon: <Icon name="mail" size={20} />, label: "Email", value: SHOP.email, href: "#/contact" },
     { icon: <Icon name="map" size={20} />, label: "Find the shop", value: SHOP.address, href: SHOP.mapUrl, ext: true },
   ]

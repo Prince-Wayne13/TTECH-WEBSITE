@@ -1,7 +1,7 @@
-import { FOOTER_MENUS, SHOP, waLink } from "../data/config"
+import { FOOTER_MENUS, SHOP } from "../data/config"
 import { BranchMenu } from "./BranchMenu"
 import { FontSwitcher } from "./FontSwitcher"
-import { Icon, WhatsAppIcon } from "../ui/icons"
+import { Icon } from "../ui/icons"
 
 /** Black footer, oversized type, NAVIGATION and INFO branch menus, contacts, font switcher, CMYK registration strip. No newsletter (not in the SRS). */
 export function Footer() {
@@ -16,7 +16,6 @@ export function Footer() {
           <div className="md:col-span-3">
             <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-footer-muted">Contact</p>
             <ul className="space-y-2.5 text-[14px]">
-              <li><a className="inline-flex min-h-9 items-center gap-2.5 hover:underline" href={waLink("Hello T-Tech, I need help.")} target="_blank" rel="noreferrer"><WhatsAppIcon />WhatsApp us</a></li>
               <li><a className="inline-flex items-center gap-2.5 hover:underline" href={`tel:${SHOP.phoneTel}`}><Icon name="phone" />{SHOP.phone}</a></li>
               <li><a className="inline-flex items-center gap-2.5 hover:underline" href="#/contact"><Icon name="mail" />{SHOP.email}</a></li>
               <li className="flex items-start gap-2.5 text-footer-muted"><Icon name="map" className="mt-1 shrink-0" />{SHOP.address}</li>
@@ -30,7 +29,7 @@ export function Footer() {
           </div>
         </div>
         <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-footer-line pt-6 text-[12px] text-footer-muted">
-          <p>© {new Date().getFullYear()} {SHOP.name}. Prices in Malawi Kwacha. English only.</p>
+          <p>© {new Date().getFullYear()} {SHOP.name}. Prices in Malawi Kwacha. English only. <a href="#/admin" className="ml-3 underline underline-offset-4 hover:text-white">Staff</a></p>
           {/* Registration strip: decoration only. CMYK never becomes a UI colour. */}
           <div aria-hidden="true" className="flex items-center gap-2">
             <span className="relative size-4 border border-white/60"><span className="absolute left-1/2 top-[-3px] h-[22px] w-px bg-white/60" /><span className="absolute left-[-3px] top-1/2 h-px w-[22px] bg-white/60" /></span>

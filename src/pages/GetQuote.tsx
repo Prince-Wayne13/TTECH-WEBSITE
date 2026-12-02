@@ -30,7 +30,7 @@ function Step1({ products }: { products: Product[] }) {
       <SectionTitle n="01">Pick a product</SectionTitle>
       <p className="mb-6 mt-2 text-[14px] text-muted-foreground">Choose what you need. We show you past work first. No prices here: staff write your quote.</p>
       <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-        {products.map((p, i) => <li key={p.id} className="flex"><CutoutCard glyph={p.glyph} tone={i} mediaClass="h-36" label={`0${i + 1}`} title={p.short} description={p.blurb} meta={<span className="font-normal text-muted-foreground">{p.turnaround}</span>} onClick={() => choose(p)} /></li>)}
+        {products.map((p, i) => <li key={p.id} className="flex"><CutoutCard glyph={p.glyph} tone={i} mediaClass="h-36" label={`0${i + 1}`} title={p.short} description={p.blurb} onClick={() => choose(p)} /></li>)}
       </ul>
     </div>
   )
@@ -172,7 +172,9 @@ export default function GetQuote() {
     const pid = r.query.get("product"); if (!pid || !signedIn || prods.status !== "ok" || !productById(pid)) return
     go("/get-a-quote"); const it = addItem(pid as any); setDraft({ step: 1, activeId: it.id }); openModal("slideshow", { itemId: it.id, productId: pid })
   }, [r.query.get("product"), signedIn, prods.status])
-  useEffect(() => { document.getElementById("hero-title")?.focus() }, [])
+  useEffect(() => { document.getElementById("hero-title")?.focus({ preventScroll: true }) }, [])
+  // every step starts at the top of the page, not where the Next button was
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior }) }, [d.step, d.activeId, d.sentAt])
   const setStep = (n: number) => { if (n > 1 && !d.items.length) { openModal("talk", {}); return } setDraft({ step: n as any, activeId: d.activeId ?? d.items.at(-1)?.id ?? null }) }
   const step = d.step; const body = () => {
     if (step === 1) return <Step1 products={prods.data ?? []} />

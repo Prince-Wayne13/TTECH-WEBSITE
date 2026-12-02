@@ -23,7 +23,7 @@ import { settleInterrupted } from "./store"
 export default function App() {
   const r = useRoute()
   useEffect(() => { settleInterrupted() }, [])
-  useEffect(() => { window.scrollTo(0, 0); document.getElementById("hero-title")?.focus({ preventScroll: true }) }, [r.path])
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior }); document.getElementById("hero-title")?.focus({ preventScroll: true }) }, [r.path])
   const k = r.segs[0] ?? ""
   const page = k === "" ? <Home /> : k === "sign-in" ? <SignIn /> : k === "get-a-quote" ? <GetQuote /> : k === "quote" ? <QuotePage /> : k === "order" ? <OrderPage /> : k === "components" ? <ComponentSheet /> : k === "my-quotes" || k === "my-orders" ? <MyJobs /> : k === "how-to-order" ? <HowToOrder /> : k === "admin" ? (r.segs[1] === "quote" ? <AdminQuote /> : r.segs[1] === "inbox" ? <AdminInbox /> : <AdminDashboard />) : <Placeholder />
   return (

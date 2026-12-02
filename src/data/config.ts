@@ -16,9 +16,8 @@ export const SHOP = {
   address: "Citymall, Standard Bank corridor, Room 5 on the left, Lilongwe",
   mapUrl: "https://maps.google.com/?q=City+Mall+Lilongwe",
   hours: [
-    { days: "Monday to Friday", time: "08:00 to 17:00" + PH },
-    { days: "Saturday", time: "08:00 to 13:00" + PH },
-    { days: "Sunday", time: "Closed" + PH },
+    { days: "Monday to Friday", time: "08:00 to 17:00" },
+    { days: "Saturday and Sunday", time: "Closed" },
   ],
   bring: ["Your order number", "A photo ID" + PH, "The person who ordered, or a note from them" + PH],
 }
@@ -26,7 +25,6 @@ export const waLink = (text: string) => `https://wa.me/${SHOP.whatsappNumber}?te
 
 export const NAV = [
   { key: "home", label: "Home", href: "#/" },
-  { key: "products", label: "Products", href: "#/products" },
   { key: "quote", label: "Get a quote", href: "#/get-a-quote" },
   { key: "quotes", label: "My quotes", href: "#/my-quotes" },
   { key: "orders", label: "My orders", href: "#/my-orders" },
@@ -36,7 +34,7 @@ export const NAV = [
 export const FOOTER_MENUS = [
   { id: "nav", title: "Navigation", items: [
     { id: "home", label: "Home", href: "#/" },
-    { id: "products", label: "Products", href: "#/products", children: [
+    { id: "products", label: "What we print", href: "#/get-a-quote", children: [
       { id: "banners", label: "Banners and pull-up banners", href: "#/get-a-quote?product=banners" },
       { id: "stickers", label: "Stickers and labels", href: "#/get-a-quote?product=stickers" },
       { id: "tshirts", label: "Branded T-shirts and apparel", href: "#/get-a-quote?product=tshirts" },

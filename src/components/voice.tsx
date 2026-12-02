@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { cx, clock, uid } from "../lib/cx"
 import { Icon } from "../ui/icons"
 import { Button } from "../ui/primitives"
+import { VoicePill } from "./VoicePill"
 import { lineCls } from "../ui/primitives"
 import { VOICE_LIMITS as L } from "../data/config"
 import { idbGet, idbPut, idbDel } from "../lib/idb"
@@ -83,32 +84,31 @@ export function VoiceNote({ rec, n, onDelete }: { rec: VoiceRec; n: number; onDe
   )
 }
 
-/** A text box with the microphone inside it: type, or tap the mic and talk. `total` is every note the product holds, across all its boxes. */
+/**
+ * A text box with the vault VoicePill inside it, bottom right. Tap the mic (or hold it) and talk; the pill opens to the LEFT with the
+ * time and a live wave, slide left to cancel. No scroll bar. `total` is every note the product holds, across all its boxes.
+ */
 export function VoiceField({ label, hint, value, onChange, notes, onAdd, onRemove, total, rows = 4, placeholder, optional }: { label: string; hint?: string; value: string; onChange: (v: string) => void; notes: VoiceRec[]; onAdd: (v: VoiceRec) => void; onRemove: (id: string) => void; total: Totals; rows?: number; placeholder?: string; optional?: boolean }) {
   const id = useId(); const rec = useRecorder(async (b, ms, mime) => onAdd(await saveVoice(b, ms, mime)), total)
-  const st = rec.state; const on = st === "listening"; const pct = Math.min(100, (rec.ms / rec.capMs) * 100)
-  const left = Math.max(0, L.totalSeconds * 1000 - total.ms)
+  const st = rec.state; const left = Math.max(0, L.totalSeconds * 1000 - total.ms)
+  const full = total.count >= L.maxNotes || left < 2000
+  // the recorder ends itself at its time limit; tell the pill so it closes too
+  const [stopSig, setStopSig] = useState(0); const was = useRef(false)
+  useEffect(() => { if (was.current && st !== "listening") setStopSig((n) => n + 1); was.current = st === "listening" }, [st])
+  const onStop = ({ reason }: { reason: string }) => { if (reason === "mic-denied") return; if (["cancel", "escape", "unmount", "disabled"].includes(reason)) rec.cancel(); else rec.stop() }
   return (
     <div>
       <label htmlFor={id} className="mb-0.5 flex items-baseline justify-between text-[12px] font-semibold text-muted-foreground"><span>{label}</span>{optional && <span className="font-normal">optional</span>}</label>
       <div className="relative">
-        <textarea id={id} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-describedby={id + "-h"} className={cx(lineCls, "resize-y pb-11 pr-14")} />
-        <div className="absolute bottom-1.5 left-0 right-0 flex items-center gap-2">
-          {on || st === "processing" ? (
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-voice bg-primary px-3 py-1.5 text-primary-foreground" role="group" aria-label={`Voice note for ${label}`}>
-              <span className="round size-2 shrink-0 animate-pulse bg-white" aria-hidden="true" />
-              <span className="shrink-0 text-[12px] font-semibold tabular-nums">{st === "processing" ? "Saving" : `Recording ${clock(rec.ms)}`}</span>
-              <span className="relative h-1 min-w-0 flex-1 overflow-hidden bg-white/25" aria-hidden="true"><span className="absolute inset-y-0 left-0 bg-white" style={{ width: pct + "%" }} /></span>
-              {on && <button type="button" onClick={rec.cancel} aria-label="Cancel recording" className="hit relative grid size-6 shrink-0 place-items-center rounded-ctl hover:bg-white/15"><Icon name="x" size={14} /></button>}
-            </div>
-          ) : <span className="flex-1" />}
-          <button type="button" onClick={() => (on ? rec.stop() : rec.start())} disabled={st === "processing"} aria-pressed={on} aria-label={on ? `Stop and save voice note for ${label}` : `Record a voice note for ${label}`} title={on ? "Stop and save" : "Record a voice note"}
-            className={cx("hit relative grid size-9 shrink-0 place-items-center rounded-voice transition-colors disabled:opacity-50", on ? "bg-destructive text-white" : "bg-primary text-primary-foreground hover:opacity-90")}><Icon name={on ? "stop" : "mic"} size={18} /></button>
+        <textarea id={id} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-describedby={id + "-h"} className={cx(lineCls, "resize-y pb-12")} />
+        <div className="absolute bottom-2 right-2">
+          <VoicePill size={32} reactive="mic" mode="auto" background="#1f2327" iconColor="#d4d4d8" accentColor="#ffffff" disabled={full || st === "processing"} stopSignal={stopSig}
+            ariaLabel={`Record a voice note for ${label}`} onStart={() => { rec.start() }} onStop={onStop} />
         </div>
       </div>
       <p id={id + "-h"} className="mt-1 text-[12px] text-muted-foreground">{hint ? hint + " " : ""}Type, or tap the mic. Up to {L.maxSeconds / 60} minutes a note; {L.maxNotes} notes and {L.totalSeconds / 60} minutes for each product ({clock(left)} left).</p>
-      <p role="status" aria-live="polite" className={cx("mt-1 min-h-[18px] text-[12px] font-semibold", rec.warning ? "text-destructive" : "sr-only")}>{rec.warning ? warnText(rec.warning) : st === "listening" ? `Recording ${clock(rec.ms)}` : ""}</p>
-      {st === "error" && <p role="alert" className="mt-1 flex items-start gap-1.5 text-[12px] text-destructive"><Icon name="warn" size={14} className="mt-0.5 shrink-0" /><span className="flex-1">{rec.error}</span><button type="button" onClick={rec.reset} className="underline">Close</button></p>}
+      <p role="status" aria-live="polite" className={cx("mt-1 min-h-[18px] text-[12px] font-semibold", rec.warning || full ? "text-destructive" : "sr-only")}>{rec.warning ? warnText(rec.warning) : full ? `You have used all the voice notes for this product. Delete one to record again, or type your message.` : st === "listening" ? `Recording ${clock(rec.ms)}` : st === "processing" ? "Saving your voice note" : ""}</p>
+      {st === "error" && <p role="alert" className="mt-1 flex items-start gap-1.5 text-[12px] text-destructive"><Icon name="warn" size={14} className="mt-0.5 shrink-0" /><span className="flex-1">{rec.error}</span><button type="button" onClick={rec.reset} className="hit relative shrink-0 underline underline-offset-2">Dismiss</button></p>}
       {notes.length > 0 && <ul className="mt-2 space-y-1.5">{notes.map((n, i) => <VoiceNote key={n.id} rec={n} n={i + 1} onDelete={async () => { await idbDel("voice:" + n.id); onRemove(n.id) }} />)}</ul>}
     </div>
   )

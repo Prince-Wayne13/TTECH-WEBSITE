@@ -113,7 +113,7 @@ export function ProductCarousel({ products, loading, error, onRetry, onRequest }
             <div ref={track} onScroll={onScroll} className="car-track" tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Launch products">
               {products.map((p, i) => (
                 <article key={p.id} className="car-card" aria-label={`${i + 1} of ${products.length}: ${p.name}`}>
-                  <CutoutCard className="h-full" mediaClass="flex-1 min-h-0" glyph={p.glyph} src={p.image} imageAlt={p.imageAlt} tone={i} label={`0${i + 1}`} pin="Request a quote" title={p.name} description={<span className="line-clamp-2">{p.blurb}</span>} meta={<span className="font-normal text-muted-foreground">Turnaround: {p.turnaround}</span>} action={<Button size="M" full iconRight="arrowRight" onClick={() => onRequest(p)}>Request a Quote</Button>} />
+                  <CutoutCard className="h-full" mediaClass="flex-1 min-h-0" glyph={p.glyph} src={p.image} imageAlt={p.imageAlt} tone={i} label={`0${i + 1}`} pin="Request a quote" title={p.name} description={<span className="line-clamp-2">{p.blurb}</span>} action={<Button size="M" full iconRight="arrowRight" onClick={() => onRequest(p)}>Request a Quote</Button>} />
                 </article>
               ))}
               <div aria-hidden="true" className="w-px shrink-0" />
